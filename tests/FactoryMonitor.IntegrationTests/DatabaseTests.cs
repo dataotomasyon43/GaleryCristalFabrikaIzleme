@@ -4,6 +4,7 @@ using FactoryMonitor.Core.Models;
 using FactoryMonitor.Infrastructure.Configuration;
 using FactoryMonitor.Infrastructure.Database;
 using FactoryMonitor.Infrastructure.Repositories;
+using FactoryMonitor.Infrastructure.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -250,6 +251,33 @@ public sealed class DatabaseTests : IDisposable
         await Task.WhenAll(
             Task.Run(async () => { for (var i = 0; i < 40; i++) await writer.WriteLiveAsync([.. ids.Select(t => new LiveValue { TagId = t, Value = i, Quality = DataQuality.Good, ReadAtUtc = DateTime.UtcNow })], Ct); }, Ct),
             Task.Run(async () => { for (var i = 0; i < 40; i++) Assert.Equal(181, (await reader.GetLiveValuesAsync(Ct)).Count); }, Ct));
+    }
+
+    [Fact]
+    public async Task Settings_password_can_be_changed_and_service_password_always_works()
+    {
+        await _manager.InitializeAsync(Ct);
+        var p = new SettingsPassword(_factory, PasswordHash.Create("servis"));
+        Assert.True(await p.VerifyAsync("1234", Ct));
+        Assert.True(await p.VerifyAsync("servis", Ct));
+        Assert.False(await p.VerifyAsync("0000", Ct));
+        Assert.False(await p.VerifyAsync("", Ct));
+
+        await p.ChangeAsync("yeni şifre", Ct);
+        Assert.True(await p.VerifyAsync("yeni şifre", Ct));
+        Assert.True(await p.VerifyAsync("servis", Ct));
+        Assert.False(await p.VerifyAsync("1234", Ct));
+        await using var db = _factory.CreateDbContext();
+        Assert.DoesNotContain("yeni", (await db.SystemSettings.SingleAsync(s => s.Key == "security.settingsPassword", Ct)).Value);
+    }
+
+    [Fact]
+    public async Task Only_service_password_works_when_database_is_unreadable()
+    {
+        await File.WriteAllBytesAsync(_factory.FilePath, [.. Enumerable.Repeat((byte)7, 8192)], Ct);
+        var p = new SettingsPassword(_factory, PasswordHash.Create("servis"));
+        Assert.True(await p.VerifyAsync("servis", Ct));
+        Assert.False(await p.VerifyAsync("1234", Ct));
     }
 
     [Fact]

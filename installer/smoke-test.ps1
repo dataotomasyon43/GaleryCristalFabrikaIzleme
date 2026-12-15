@@ -73,6 +73,33 @@ Start-Sleep 12
 python check.py "$data\factory-monitor.db"
 if ($LASTEXITCODE) { throw 'Veritabanı denetimi başarısız' }
 
+# Ayarlar gerçekten şifre istiyor mu? Ekranı kullanıcı gibi kullanır.
+if ($Mode -eq 'portable') {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $ae = [System.Windows.Automation.AutomationElement]
+    $window = $ae::FromHandle((Get-App).MainWindowHandle)
+    function Find($Property, $Value) {
+        $window.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($Property, $Value))
+    }
+    function Click($Element) { $Element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 2 }
+    function Enter($Password) {
+        (Find $ae::AutomationIdProperty 'SettingsPassword').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Password)
+        Click (Find $ae::AutomationIdProperty 'SettingsUnlock')
+    }
+    Click (Find $ae::NameProperty 'Ayarlar')
+    if (Find $ae::NameProperty 'PLC bağlantıları') { throw 'Ayarlar şifresiz açıldı' }
+    Enter '0000'
+    if (Find $ae::NameProperty 'PLC bağlantıları') { throw 'Yanlış şifre kabul edildi' }
+    Enter '1234'
+    if (-not (Find $ae::NameProperty 'PLC bağlantıları')) { throw 'İlk şifre kabul edilmedi' }
+    Click (Find $ae::NameProperty 'Ana Sayfa')
+    Click (Find $ae::NameProperty 'Ayarlar')
+    if (Find $ae::NameProperty 'PLC bağlantıları') { throw 'Ayarlardan çıkınca yeniden kilitlenmedi' }
+    Enter '1234'
+    Click (Find $ae::NameProperty 'Ayar şifresi')
+    'Ayar şifresi denemesi başarılı'
+}
+
 try {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

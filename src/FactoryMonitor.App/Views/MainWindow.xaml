@@ -10,7 +10,7 @@
     <DataTemplate DataType="{x:Type vm:PlannedPageViewModel}"><v:PlannedPageView /></DataTemplate>
 
     <DataTemplate x:Key="NavTemplate">
-      <Button Style="{StaticResource NavButton}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+      <Button Style="{StaticResource NavButton}" AutomationProperties.Name="{Binding Title}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
         <DockPanel>
           <icon:PackIconLucide DockPanel.Dock="Left" Kind="{Binding Icon, Converter={StaticResource IconKind}}" Width="17" Height="17" VerticalAlignment="Center" />
           <Ellipse x:Name="Dot" DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center" Visibility="Collapsed" Fill="{StaticResource BorderBrush}" ToolTip="Veri yok" />

@@ -17,6 +17,8 @@ Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases 
 İnternet varsa yeni sürüm programın içinden kurulur. İnternetsiz PC'de yeni Setup dosyası eskisinin üzerine çalıştırılır.
 Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 
+Ayarlar bölümü şifreyle açılır ve **Ayarlar > Ayar şifresi** ekranından değiştirilir.
+
 ## Geliştirme ortamında çalıştırma
 
 Gereken: .NET 10 SDK. Arayüz ve veri toplayıcı ayrı süreçlerdir:

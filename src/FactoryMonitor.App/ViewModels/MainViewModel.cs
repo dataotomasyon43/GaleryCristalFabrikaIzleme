@@ -81,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (item.Page() is not { } page) return;
         foreach (var i in MainItems.Concat(MachineItems)) i.IsSelected = i == item;
+        if (page != _settings) _settings.Lock.Lock();
         CurrentPage = page;
         await page.ActivateAsync();
     }
