@@ -201,7 +201,7 @@ public class WidgetStateTests
     [Fact]
     public void Catalog_is_consistent()
     {
-        Assert.Equal(20, WidgetCatalog.Definitions.Count);
+        Assert.Equal(24, WidgetCatalog.Definitions.Count);
         Assert.All(WidgetCatalog.Definitions, d =>
         {
             foreach (var p in d.Properties.Where(p => p.Choices.Count > 0)) Assert.Contains(p.Choices, c => c.Value == d.Defaults[p.Key]);

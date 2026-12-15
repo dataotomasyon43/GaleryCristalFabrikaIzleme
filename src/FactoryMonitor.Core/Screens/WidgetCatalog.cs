@@ -25,7 +25,7 @@ public static class WidgetCatalog
 {
     public const string Value = "value", Counter = "counter", Energy = "energy", Gas = "gas", Gauge = "gauge", Pressure = "pressure", Speed = "speed",
         Bar = "bar", Temperature = "temperature", Trend = "trend", Table = "table", Lamp = "lamp", Motor = "motor", Fan = "fan", Pump = "pump",
-        Status = "status", Image = "image", Heading = "heading", Label = "text", Divider = "divider";
+        Valve = "valve", Silo = "silo", Conveyor = "conveyor", Elevator = "elevator", Status = "status", Image = "image", Heading = "heading", Label = "text", Divider = "divider";
 
     /// <summary>Temadaki renkler; ekranlar uygulamanın görünümünden kopmaz.</summary>
     public static IReadOnlyList<PropertyChoice> Colors { get; } =
@@ -92,6 +92,10 @@ public static class WidgetCatalog
         W(Motor, "Motor", "Cog", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Motor")),
         W(Fan, "Fan", "Fan", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Fan")),
         W(Pump, "Pompa", "Droplets", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Pompa")),
+        W(Valve, "Vana", "Waypoints", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Vana"), (WidgetKeys.OnText, "Açık"), (WidgetKeys.OffText, "Kapalı")),
+        W(Silo, "Silo", "Cylinder", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Silo")),
+        W(Conveyor, "Konveyör", "MoveRight", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Konveyör")),
+        W(Elevator, "Elevatör", "ArrowUpDown", States, 160, 170, true, Equipment, (WidgetKeys.Title, "Elevatör")),
         W(Status, "Durum paneli", "Activity", States, 460, 80, false, [WidgetKeys.Background, WidgetKeys.Border]),
         W(Image, "Makine görseli", "Image", Others, 480, 320, false, [WidgetKeys.Image, WidgetKeys.Background, WidgetKeys.Border], (WidgetKeys.Background, "none"), (WidgetKeys.Border, "none")),
         W(Heading, "Başlık", "Heading", Others, 360, 40, false, TextKeys, (WidgetKeys.Text, "Başlık"), (WidgetKeys.FontSize, "22")),

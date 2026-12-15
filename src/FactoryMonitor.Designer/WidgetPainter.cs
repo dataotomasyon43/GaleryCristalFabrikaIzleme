@@ -65,7 +65,8 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
                 case WidgetCatalog.Trend: Trend(); break;
                 case WidgetCatalog.Table: Table(); break;
                 case WidgetCatalog.Lamp: Lamp(); break;
-                case WidgetCatalog.Motor or WidgetCatalog.Fan or WidgetCatalog.Pump: Equipment(); break;
+                case WidgetCatalog.Motor or WidgetCatalog.Fan or WidgetCatalog.Pump or WidgetCatalog.Valve or WidgetCatalog.Silo
+                    or WidgetCatalog.Conveyor or WidgetCatalog.Elevator: Equipment(); break;
                 case WidgetCatalog.Status: Status(); break;
                 case WidgetCatalog.Image: Picture(); break;
                 case WidgetCatalog.Heading: FreeText(FontWeights.SemiBold); break;
@@ -346,12 +347,7 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
             else
             {
                 var g = new StreamGeometry();
-                using (var s = g.Open())
-                {
-                    s.BeginFigure(new Point(c.X - r * 0.4, c.Y - r * 0.55), true, true);
-                    s.LineTo(new Point(c.X + r * 0.6, c.Y), true, false);
-                    s.LineTo(new Point(c.X - r * 0.4, c.Y + r * 0.55), true, false);
-                }
+                using (var s = g.Open()) EquipmentSymbol(s, item.Type, c, r);
                 dc.DrawGeometry(brush, null, g);
             }
             var y = c.Y + r + 8;
@@ -359,6 +355,63 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
             Put(Text(StateText, size * 0.9, state is { IsValid: true, IsOn: true } ? brush : _secondary, _w - Pad), c.X, y + size * 1.4, At.Center);
             if (extra is not null)
                 Put(Text($"{extra.Text} {extra.Unit}".Trim(), size, extra.IsValid ? Palette.Brush("TextPrimary") : _muted, _w - Pad, numeric: true), c.X, y + size * 2.8, At.Center);
+        }
+
+        /// <summary>Daire içindeki simge. Pompa üçgeni varsayılandır.</summary>
+        private static void EquipmentSymbol(StreamGeometryContext s, string type, Point c, double r)
+        {
+            switch (type)
+            {
+                case WidgetCatalog.Valve:
+                    // İki üçgen merkezde birbirine değer.
+                    Polygon(s, new Point(c.X - r * 0.7, c.Y - r * 0.5), new Point(c.X, c.Y), new Point(c.X - r * 0.7, c.Y + r * 0.5));
+                    Polygon(s, new Point(c.X + r * 0.7, c.Y - r * 0.5), new Point(c.X, c.Y), new Point(c.X + r * 0.7, c.Y + r * 0.5));
+                    break;
+                case WidgetCatalog.Silo:
+                    // Üstte dikdörtgen gövde, altta koni.
+                    Polygon(s, new Point(c.X - r * 0.5, c.Y - r * 0.7), new Point(c.X + r * 0.5, c.Y - r * 0.7), new Point(c.X + r * 0.5, c.Y + r * 0.1),
+                        new Point(c.X, c.Y + r * 0.8), new Point(c.X - r * 0.5, c.Y + r * 0.1));
+                    break;
+                case WidgetCatalog.Conveyor:
+                    RoundedBar(s, new Rect(c.X - r * 0.6, c.Y - r * 0.2, r * 1.2, r * 0.4), r * 0.2);
+                    Wheel(s, new Point(c.X - r * 0.6, c.Y), r * 0.22);
+                    Wheel(s, new Point(c.X + r * 0.6, c.Y), r * 0.22);
+                    break;
+                case WidgetCatalog.Elevator:
+                    RoundedBar(s, new Rect(c.X - r * 0.2, c.Y - r * 0.6, r * 0.4, r * 1.2), r * 0.2);
+                    Wheel(s, new Point(c.X, c.Y - r * 0.6), r * 0.22);
+                    Wheel(s, new Point(c.X, c.Y + r * 0.6), r * 0.22);
+                    break;
+                default:
+                    Polygon(s, new Point(c.X - r * 0.4, c.Y - r * 0.55), new Point(c.X + r * 0.6, c.Y), new Point(c.X - r * 0.4, c.Y + r * 0.55));
+                    break;
+            }
+        }
+
+        private static void Polygon(StreamGeometryContext s, params Point[] points)
+        {
+            s.BeginFigure(points[0], true, true);
+            foreach (var p in points.AsSpan(1)) s.LineTo(p, true, false);
+        }
+
+        private static void RoundedBar(StreamGeometryContext s, Rect b, double rad)
+        {
+            s.BeginFigure(new Point(b.Left + rad, b.Top), true, true);
+            s.LineTo(new Point(b.Right - rad, b.Top), true, false);
+            s.ArcTo(new Point(b.Right, b.Top + rad), new Size(rad, rad), 0, false, SweepDirection.Clockwise, true, false);
+            s.LineTo(new Point(b.Right, b.Bottom - rad), true, false);
+            s.ArcTo(new Point(b.Right - rad, b.Bottom), new Size(rad, rad), 0, false, SweepDirection.Clockwise, true, false);
+            s.LineTo(new Point(b.Left + rad, b.Bottom), true, false);
+            s.ArcTo(new Point(b.Left, b.Bottom - rad), new Size(rad, rad), 0, false, SweepDirection.Clockwise, true, false);
+            s.LineTo(new Point(b.Left, b.Top + rad), true, false);
+            s.ArcTo(new Point(b.Left + rad, b.Top), new Size(rad, rad), 0, false, SweepDirection.Clockwise, true, false);
+        }
+
+        private static void Wheel(StreamGeometryContext s, Point c, double r)
+        {
+            s.BeginFigure(new Point(c.X + r, c.Y), true, true);
+            s.ArcTo(new Point(c.X - r, c.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+            s.ArcTo(new Point(c.X + r, c.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
         }
 
         private void Status()
