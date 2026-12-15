@@ -35,6 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
     private FactorySnapshot? _last;
 
     public BrandViewModel Brand { get; }
+    public UpdateViewModel Update { get; }
 
     public ObservableCollection<NavItem> MainItems { get; }
     public ObservableCollection<NavItem> MachineItems { get; } = [];
@@ -49,10 +50,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings,
         DatabaseSettingsViewModel databaseSettings,
-        BrandViewModel brand, IBrandingStore brandingStore, ILogger<MainViewModel> logger)
+        BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, ILogger<MainViewModel> logger)
     {
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
-        (Brand, _brandingStore) = (brand, brandingStore);
+        (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine);
         databaseSettings.Saved += Wake;
 
@@ -126,7 +127,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public void Tick() => Clock = FactoryCalendar.Istanbul.ToLocal(DateTime.UtcNow).ToString("d MMMM yyyy dddd  HH:mm:ss");
+    public void Tick()
+    {
+        Clock = FactoryCalendar.Istanbul.ToLocal(DateTime.UtcNow).ToString("d MMMM yyyy dddd  HH:mm:ss");
+        Update.Refresh();
+    }
 
     private void Wake()
     {

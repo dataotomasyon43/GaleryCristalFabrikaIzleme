@@ -41,6 +41,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<BrandViewModel>();
         builder.Services.AddSingleton<BrandingSettingsViewModel>();
         builder.Services.AddSingleton<PlcSettingsViewModel>();
+        builder.Services.AddSingleton<UpdateViewModel>();
         builder.Services.AddSingleton<SettingsViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();

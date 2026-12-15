@@ -65,6 +65,12 @@ Ayar değişiklikleri 5 saniye içinde, servis yeniden başlatılmadan uygulanı
 
 **Marka veritabanındadır**, bütün izleme PC'lerinde aynıdır. `branding.json` yerel kopyası veritabanı kapalıyken kullanılır.
 
+**Güncellemeyi servis yapar** (LocalSystem), bu yüzden yönetici onayı gerekmez. Paket GitHub Releases'ten iner, SHA-256 özeti
+doğrulanır ve normal kullanıcının yazamadığı program klasöründe tutulur. Arayüz ile servis `ProgramData\MYG\FactoryMonitor\update`
+dosyalarıyla haberleşir; oradan adres veya dosya yolu okunmaz.
+
+**Aynı veritabanında tek toplayıcı çalışır.** İkinci PC'ye kurulan servis PostgreSQL kilidini bekler, PLC iki kez okunmaz.
+
 ## Tema
 
 `Themes/Colors.xaml` tek renk kaynağıdır. Sözlükler `App.xaml` içinde sırayla yüklenir; iç içe birleştirme

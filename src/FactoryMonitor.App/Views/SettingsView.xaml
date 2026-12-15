@@ -4,6 +4,7 @@
     <DataTemplate DataType="{x:Type vm:DatabaseSettingsViewModel}"><v:DatabaseSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:BrandingSettingsViewModel}"><v:BrandingSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlcSettingsViewModel}"><v:PlcSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><v:UpdateView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:TagListViewModel}"><v:TagListView /></DataTemplate>
   </UserControl.Resources>
   <Grid>

@@ -47,6 +47,9 @@ Source: "..\publish\Service\*"; DestDir: "{app}\Service"; Flags: recursesubdirs 
 Name: "{autoprograms}\MYG Factory Monitor"; Filename: "{app}\App\MYG.FactoryMonitor.exe"
 Name: "{autodesktop}\MYG Factory Monitor"; Filename: "{app}\App\MYG.FactoryMonitor.exe"; Tasks: desktopicon
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\Updates"
+
 [Run]
 Filename: "{app}\App\MYG.FactoryMonitor.exe"; Description: "{cm:LaunchProgram,MYG Factory Monitor}"; Flags: nowait postinstall skipifsilent
 
@@ -56,6 +59,9 @@ begin
   if not Exec(ExpandConstant('{sys}\sc.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Result) then
     Result := -1;
 end;
+
+var
+  Stopped, Finished: Boolean;
 
 procedure StopService;
 var
@@ -70,6 +76,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   StopService;
+  Stopped := True;
   Result := '';
 end;
 
@@ -78,6 +85,7 @@ var
   Bin: String;
 begin
   if CurStep <> ssPostInstall then Exit;
+  Finished := True;
   Bin := 'binPath= "\"' + ExpandConstant('{app}\Service\MYG.FactoryMonitor.Service.exe') + '\"" start= auto';
   if Sc('query {#ServiceName}') = 0 then
     Sc('config {#ServiceName} ' + Bin)
@@ -89,6 +97,12 @@ begin
   if Sc('start {#ServiceName}') <> 0 then
     SuppressibleMsgBox('Veri toplama servisi başlatılamadı. Windows Hizmetler ekranından "MYG Factory Monitor Veri Toplama" hizmetini kontrol edin.',
       mbError, MB_OK, IDOK);
+end;
+
+procedure DeinitializeSetup;
+begin
+  { Kurulum yarıda kalırsa eski servis kapalı kalmasın. }
+  if Stopped and not Finished then Sc('start {#ServiceName}');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

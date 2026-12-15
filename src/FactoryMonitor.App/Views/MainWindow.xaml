@@ -83,6 +83,15 @@
         </StackPanel>
       </Border>
 
+      <Border DockPanel.Dock="Top" Background="{StaticResource PrimarySubtleBrush}" Padding="24,8"
+              Visibility="{Binding Update.IsAvailable, Converter={StaticResource VisibleWhen}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Güncelle ve yeniden başlat" Command="{Binding Update.InstallCommand}" Padding="12,5" />
+          <icon:PackIconLucide Kind="Download" Width="16" Height="16" Foreground="{StaticResource PrimaryLightBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Update.BannerText}" Margin="10,0,16,0" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
       <ContentControl Content="{Binding CurrentPage}" Focusable="False" />
     </DockPanel>
   </Grid>

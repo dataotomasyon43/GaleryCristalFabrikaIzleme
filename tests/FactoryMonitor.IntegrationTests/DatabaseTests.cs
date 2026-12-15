@@ -205,6 +205,21 @@ public sealed class DatabaseTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Only_one_service_collects_at_a_time()
+    {
+        await _manager.InitializeAsync(Ct);
+        var settings = new FixedSettings(_settings!);
+        await using var first = new CollectorLease(settings);
+        await using var second = new CollectorLease(settings);
+        Assert.True(await first.HoldAsync(Ct));
+        Assert.True(await first.HoldAsync(Ct));
+        Assert.False(await second.HoldAsync(Ct));
+        await first.DisposeAsync();
+        for (var i = 0; i < 20 && !await second.HoldAsync(Ct); i++) await Task.Delay(100, Ct);
+        Assert.True(await second.HoldAsync(Ct));
+    }
+
+    [Fact]
     public async Task Wrong_password_is_reported_without_throwing()
     {
         var r = await _manager.TestAsync(_settings! with { Password = "yanlis" }, Ct);

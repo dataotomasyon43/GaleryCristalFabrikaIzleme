@@ -11,7 +11,8 @@ Fabrikadaki makinelerin çalışma durumunu, elektrik ve gaz tüketimini izleyen
    servisi birlikte kurulur; servis Windows ile otomatik başlar.
 3. Programı açın, **Veritabanı ayarları** ekranından parolayı girip kaydedin.
 
-Yeni sürüm aynı şekilde üzerine kurulur; ayarlar ve veriler korunur.
+Yeni sürüm çıkınca program üstte haber verir, **Güncelle ve yeniden başlat** ile kurulur. Her gece belirlenen saatte
+kendiliğinden kurulması **Ayarlar > Güncelleme** ekranından açılabilir. Ayarlar ve veriler korunur.
 
 ## Geliştirme ortamında çalıştırma
 

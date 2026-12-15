@@ -50,20 +50,24 @@ jobs:
           FACTORYMONITOR_TEST_PG: localhost;5432;postgres;root
         run: dotnet test --solution MYG.FactoryMonitor.slnx -c Release --no-build
 
-      - name: Yayın dosyaları
+      # 0.1.0 paketi yalnızca güncelleme denemesinin başlangıç noktasıdır, yayınlanmaz.
+      - name: Kurulum paketleri
         shell: pwsh
         run: |
-          dotnet publish src/FactoryMonitor.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish/App
-          if ($LASTEXITCODE) { exit 1 }
-          dotnet publish src/FactoryMonitor.Background -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish/Service
+          foreach ($v in '0.1.0', $env:VERSION) {
+            Remove-Item publish -Recurse -Force -ErrorAction SilentlyContinue
+            dotnet publish src/FactoryMonitor.App -c Release -r win-x64 --self-contained -p:Version=$v -o publish/App
+            if ($LASTEXITCODE) { exit 1 }
+            dotnet publish src/FactoryMonitor.Background -c Release -r win-x64 --self-contained -p:Version=$v -o publish/Service
+            if ($LASTEXITCODE) { exit 1 }
+            & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=$v installer\FactoryMonitor.iss
+            if ($LASTEXITCODE) { exit 1 }
+          }
 
-      - name: Kurulum paketi
+      - name: Deneme kurulumu ve güncelleme
         shell: pwsh
-        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=$env:VERSION installer\FactoryMonitor.iss'
-
-      - name: Deneme kurulumu
-        shell: pwsh
-        run: ./installer/smoke-test.ps1 -Setup "artifacts/FactoryMonitor-Setup-$env:VERSION.exe"
+        timeout-minutes: 12
+        run: ./installer/smoke-test.ps1 -Old artifacts/FactoryMonitor-Setup-0.1.0.exe -Setup "artifacts/FactoryMonitor-Setup-$env:VERSION.exe" -Version $env:VERSION
 
       - uses: actions/upload-artifact@v4
         if: always()

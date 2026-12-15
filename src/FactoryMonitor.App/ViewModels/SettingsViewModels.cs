@@ -25,7 +25,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] public partial SettingsSection Selected { get; set; }
 
     public SettingsViewModel(DatabaseSettingsViewModel database, TagListViewModel tags,
-        BrandingSettingsViewModel branding, PlcSettingsViewModel plc) : base("Ayarlar")
+        BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update) : base("Ayarlar")
     {
         SettingsSection Planned(string title, string icon, string phase, string text) =>
             new(title, icon, new PlannedPageViewModel(title, icon, phase, text));
@@ -45,6 +45,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             Planned("Alarm tanımları", "BellRing", "Faz 9", "Alarm sınırları, gecikme ve önem seviyesi."),
             Planned("Kullanıcı yönetimi", "Users", "Faz 9", "Kullanıcılar, roller ve yetkiler."),
             new("Veritabanı", "Database", database),
+            new("Güncelleme", "Download", update),
             Planned("Yedekleme", "Archive", "Faz 10", "Otomatik yedek ve geri yükleme."),
             Planned("Loglar", "ScrollText", "Faz 9", "Haberleşme ve sistem kayıtları."),
         ];
