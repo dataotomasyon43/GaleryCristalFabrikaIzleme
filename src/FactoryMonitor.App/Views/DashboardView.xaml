@@ -23,6 +23,24 @@
           <DataTemplate><v:MachineCard /></DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+
+      <Grid Margin="0,20,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Panel}">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <TextBlock Text="Son 24 saat elektrik" Style="{StaticResource SubtitleText}" Margin="0,0,0,8" />
+            <c:ChartView Grid.Row="1" Series="{Binding Last24hSeries}" Labels="{Binding Last24hLabels}" Kind="Column" Unit="kWh" EmptyText="Geçmiş veri birikiyor." MinHeight="220" />
+          </Grid>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource Panel}">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <TextBlock Text="Makinelere göre bugün" Style="{StaticResource SubtitleText}" Margin="0,0,0,8" />
+            <c:ChartView Grid.Row="1" Series="{Binding TodayByMachineSeries}" Labels="{Binding TodayByMachineLabels}" Kind="Column" Unit="kWh" EmptyText="Geçmiş veri birikiyor." MinHeight="220" />
+          </Grid>
+        </Border>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

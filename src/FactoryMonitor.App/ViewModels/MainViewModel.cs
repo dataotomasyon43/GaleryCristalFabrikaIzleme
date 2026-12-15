@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FactoryMonitor.App.Services;
+using FactoryMonitor.Application.History;
 using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
@@ -53,12 +54,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool IsSimulated { get; set; }
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
-        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy, ILogger<MainViewModel> logger)
+        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy,
+        ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
     {
         (_events, _energy) = (events, energy);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
-        _home = new DashboardViewModel(OpenMachine);
+        _home = new DashboardViewModel(OpenMachine, consumption, time, homeLogger);
         _collector = collector;
         _screens = screens;
 

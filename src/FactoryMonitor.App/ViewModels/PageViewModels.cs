@@ -1,10 +1,14 @@
+using FactoryMonitor.App.Controls;
 using FactoryMonitor.App.Services;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FactoryMonitor.Application.History;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Screens;
+using FactoryMonitor.Core.Time;
 using FactoryMonitor.Designer;
+using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
 
@@ -41,8 +45,15 @@ public sealed partial class MachineCardViewModel(MachineSnapshot initial, Action
     private void Open() => open(Snapshot.Machine.Id);
 }
 
-public sealed partial class DashboardViewModel(Action<int> openMachine) : PageViewModel("Ana Sayfa")
+public sealed partial class DashboardViewModel(Action<int> openMachine, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> logger) : PageViewModel("Ana Sayfa")
 {
+    private static readonly TimeSpan ChartRefreshInterval = TimeSpan.FromMinutes(5);
+    private static readonly FactoryCalendar Calendar = FactoryCalendar.Istanbul;
+
+    private IReadOnlyList<(int Id, string Name)> _machines = [];
+    private DateTimeOffset _lastChartLoad = DateTimeOffset.MinValue;
+    private bool _chartsLoading;
+
     public ObservableCollection<MachineCardViewModel> Machines { get; } = [];
 
     [ObservableProperty] public partial Reading Power { get; set; } = Reading.None;
@@ -52,8 +63,19 @@ public sealed partial class DashboardViewModel(Action<int> openMachine) : PageVi
     [ObservableProperty] public partial Reading GasMonth { get; set; } = Reading.None;
     [ObservableProperty] public partial string RunningText { get; set; } = "–";
 
+    [ObservableProperty] public partial IReadOnlyList<ChartSeries>? Last24hSeries { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<string>? Last24hLabels { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<ChartSeries>? TodayByMachineSeries { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<string>? TodayByMachineLabels { get; set; }
+
+    public override Task ActivateAsync() => _chartsLoading ? Task.CompletedTask : LoadChartsAsync();
+
     public override void Update(FactorySnapshot s)
     {
+        _machines = s.Machines.Select(m => (m.Machine.Id, m.Machine.Name)).ToList();
+        // Grafik sorguları arka planda çalışır; 2 sn'lik yenileme bunları beklemez.
+        if (!_chartsLoading && time.GetUtcNow() - _lastChartLoad >= ChartRefreshInterval) _ = LoadChartsAsync();
+
         Power = s.EnergyTotals.GetValueOrDefault(EnergyMetric.ActivePower, Reading.None);
         ElectricityToday = s.EnergyTotals.GetValueOrDefault(EnergyMetric.Today, Reading.None);
         ElectricityMonth = s.EnergyTotals.GetValueOrDefault(EnergyMetric.CurrentMonth, Reading.None);
@@ -72,6 +94,50 @@ public sealed partial class DashboardViewModel(Action<int> openMachine) : PageVi
         Machines.Clear();
         foreach (var m in s.Machines) Machines.Add(new MachineCardViewModel(m, openMachine));
     }
+
+    private async Task LoadChartsAsync()
+    {
+        var machines = _machines;
+        if (_chartsLoading || machines.Count == 0) return;
+        _chartsLoading = true;
+        _lastChartLoad = time.GetUtcNow();
+        try
+        {
+            var ids = machines.Select(m => m.Id).ToList();
+            var now = time.GetUtcNow().UtcDateTime;
+            var hour = Calendar.Hour(now);
+            var day = Calendar.Day(now);
+            var hourQuery = new ConsumptionQuery(hour.StartUtc.AddHours(-23), hour.EndUtc, ConsumptionStep.Hour, AggregateMetric.ElectricityKwh, ids);
+            var dayQuery = new ConsumptionQuery(day.StartUtc, day.EndUtc, ConsumptionStep.Day, AggregateMetric.ElectricityKwh, ids);
+            var hourRows = await Task.Run(() => consumption.GetAsync(hourQuery));
+            var dayRows = await Task.Run(() => consumption.GetAsync(dayQuery));
+
+            var buckets = hourRows.Select(r => r.StartUtc).Distinct().Order().ToList();
+            Last24hLabels = buckets.Select(b => Calendar.ToLocal(b).ToString("HH:00")).ToList();
+            Last24hSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush", buckets.Select(b => SumCovered(hourRows, b)).ToList())];
+
+            TodayByMachineLabels = machines.Select(m => m.Name).ToList();
+            TodayByMachineSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush",
+                machines.Select(m => ValueOrNull(dayRows.FirstOrDefault(r => r.MachineId == m.Id))).ToList())];
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Ana sayfa grafikleri okunamadı");
+        }
+        finally
+        {
+            _chartsLoading = false;
+        }
+    }
+
+    /// <summary>Verisi olan makinelerin toplamı; hiçbirinde veri yoksa boşluk.</summary>
+    private static double? SumCovered(IReadOnlyList<ConsumptionRow> rows, DateTime bucket)
+    {
+        var covered = rows.Where(r => r.StartUtc == bucket && r.Coverage > 0).ToList();
+        return covered.Count == 0 ? null : covered.Sum(r => r.Value);
+    }
+
+    private static double? ValueOrNull(ConsumptionRow? row) => row is { Coverage: > 0 } ? row.Value : null;
 }
 
 public sealed record PeriodRow(string Label, Reading Electricity, Reading Gas);
