@@ -60,6 +60,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<EnergyAnalysisViewModel>();
         builder.Services.AddSingleton<FactoryMonitor.Reporting.ReportService>();
         builder.Services.AddSingleton<IReportFileSaver, ReportFileSaver>();
+        builder.Services.AddSingleton<IReportPreviewer, ReportPreviewer>();
         builder.Services.AddSingleton<ReportsViewModel>();
         builder.Services.AddSingleton<SettingsLockViewModel>();
         builder.Services.AddSingleton<ChangePasswordViewModel>();

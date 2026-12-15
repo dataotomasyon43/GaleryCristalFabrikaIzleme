@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Data;
-using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace FactoryMonitor.App.ViewModels;
 
 public sealed partial class ReportsViewModel(ReportService reports, IConfigurationStore config, IReportTemplateStore templates, BrandViewModel brand,
-    IReportFileSaver saver, TimeProvider time, ILogger<ReportsViewModel> logger) : PageViewModel("Raporlar")
+    IReportFileSaver saver, IReportPreviewer previewer, TimeProvider time, ILogger<ReportsViewModel> logger) : PageViewModel("Raporlar")
 {
     private bool _loading;
     private int _version;
@@ -119,17 +118,30 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
         var table = new DataTable();
         foreach (var c in report.Columns) table.Columns.Add(c.Header, typeof(string));
         foreach (var row in report.Rows.Concat(report.TotalRow is null ? [] : [report.TotalRow]))
-            table.Rows.Add(report.Columns.Select((c, i) => Format(c, i < row.Count ? row[i] : null)).Cast<object>().ToArray());
+            table.Rows.Add(report.Columns.Select((c, i) => ReportCellFormat.Text(c, i < row.Count ? row[i] : null)).Cast<object>().ToArray());
         return table;
     }
 
-    private static string Format(ReportColumn column, object? value) => value switch
+    [RelayCommand]
+    private async Task PrintAsync()
     {
-        double d when column.Kind == ReportColumnKind.Percent => d.ToString("P0", CultureInfo.CurrentCulture),
-        double d => d.ToString(column.NumberFormat ?? "N2", CultureInfo.CurrentCulture),
-        string s => s,
-        _ => "",
-    };
+        if (Request(out var problem) is not { } request)
+        {
+            Message = problem;
+            return;
+        }
+        try
+        {
+            var branding = brand.Current;
+            var report = await Task.Run(() => reports.BuildAsync(request, branding));
+            previewer.Show(report);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Yazdırma önizlemesi açılamadı");
+            Message = "Yazdırma önizlemesi açılamadı.";
+        }
+    }
 
     [RelayCommand]
     private async Task ExportAsync()

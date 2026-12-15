@@ -18,7 +18,10 @@
               <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,18,4" /></DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-          <Button Grid.Column="1" Content="Excel'e aktar" Style="{StaticResource PrimaryButton}" Command="{Binding ExportCommand}" VerticalAlignment="Top" Margin="16,0,0,0" AutomationProperties.Name="Excel'e aktar" />
+          <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top">
+            <Button Content="Excel'e aktar" Style="{StaticResource PrimaryButton}" Command="{Binding ExportCommand}" AutomationProperties.Name="Excel'e aktar" />
+            <Button Content="Yazdır veya PDF" Command="{Binding PrintCommand}" Margin="0,8,0,0" AutomationProperties.Name="Yazdır veya PDF" />
+          </StackPanel>
         </Grid>
         <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding IsCustom, Converter={StaticResource VisibleWhen}}">
           <StackPanel Width="140"><TextBlock Text="Başlangıç" Style="{StaticResource FieldLabel}" /><DatePicker SelectedDate="{Binding FromDate}" Height="36" AutomationProperties.Name="Başlangıç tarihi" /></StackPanel>
