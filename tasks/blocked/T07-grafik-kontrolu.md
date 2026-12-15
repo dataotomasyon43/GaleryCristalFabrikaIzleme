@@ -17,3 +17,14 @@ max_turns: 25
 ## Accept
 - AxisScale unit tests.
 - Verify once at the end: `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`
+
+
+## BLOCKED (2026-12-15 17:11)
+STATUS: BLOCKED
+Files changed: src/FactoryMonitor.Application/History/AxisScale.cs, src/FactoryMonitor.App/Controls/ChartView.cs, tests/FactoryMonitor.UnitTests/AxisScaleTests.cs
+Build/Test: `build.ps1` çalıştırılamadı, çünkü izin onayı gerekti ve bu oturum etkileşimsiz. `dotnet test` de çalışmadı: `global.json` SDK 10.0.100 istiyor, makinede yalnızca 11.0.101 kurulu. Derleme ve testler doğrulanmadı.
+Remaining:
+- Sahibin `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1` komutunu çalıştırması gerekiyor. SDK uyuşmazlığı varsa `global.json` güncellenmeli ya da SDK 10 kurulmalı; ben dokunmadım.
+- `ChartView` hiçbir sayfaya bağlanmadı. Görev yalnızca kontrolü istiyordu.
+- Hover tooltip'i ve çizimin görünümü uygulama çalıştırılarak doğrulanmadı.
+- Projeler SDK stili olduğu için `.cs` dosyalarını `<Compile Include>` ile eklemek gerekmedi.
