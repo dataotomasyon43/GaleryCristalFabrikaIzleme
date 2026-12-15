@@ -26,4 +26,12 @@ public interface IHistoryStore
 
     /// <summary>Tag'in sinceUtc'den sonraki geçerli (iyi kaliteli, değeri olan) örneklerini zaman sırasıyla döner.</summary>
     Task<IReadOnlyList<TagSample>> GetTagHistoryAsync(int tagId, DateTime sinceUtc, CancellationToken ct = default);
+
+    /// <summary>[fromUtc, toUtc) aralığındaki makine olayları zaman sırasıyla; machineId null ise tüm makineler.</summary>
+    Task<IReadOnlyList<MachineEvent>> GetMachineEventsAsync(int? machineId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
+
+    /// <summary>Makinenin son olayı; beforeUtc verilirse yalnızca o andan önceki olaylara bakar. Olay yoksa null.</summary>
+    Task<MachineEvent?> GetLastEventAsync(int machineId, DateTime? beforeUtc = null, CancellationToken ct = default);
+
+    Task AddMachineEventAsync(MachineEvent machineEvent, CancellationToken ct = default);
 }

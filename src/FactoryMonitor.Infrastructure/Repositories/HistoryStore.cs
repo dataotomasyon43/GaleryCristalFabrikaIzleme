@@ -113,6 +113,48 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
             var samples = await LoadAsync(q.Select(s => new Row(s.TimestampUtc, s.TotalM3)), hour, ct);
             await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.GasM3, hour, CounterMath.Compute(hour, samples), ct);
         }
+
+        // Çalışma süresi: gerçek (simüle olmayan) olaylardan; henüz bitmemiş saatte yalnızca geçen kısım sayılır.
+        var machinesWithEvents = await db.MachineEvents.AsNoTracking()
+            .Where(e => !e.IsSimulated && e.TimestampUtc < hour.EndUtc).Select(e => e.MachineId).Distinct().ToListAsync(ct);
+        var until = DateTime.UtcNow < hour.EndUtc ? DateTime.UtcNow : hour.EndUtc;
+        foreach (var id in machinesWithEvents)
+        {
+            if (until <= hour.StartUtc) break;
+            var before = await db.MachineEvents.AsNoTracking()
+                .Where(e => e.MachineId == id && !e.IsSimulated && e.TimestampUtc < hour.StartUtc)
+                .OrderByDescending(e => e.TimestampUtc).ThenByDescending(e => e.Id).Select(e => (MachineEventType?)e.Type).FirstOrDefaultAsync(ct);
+            var inside = await db.MachineEvents.AsNoTracking()
+                .Where(e => e.MachineId == id && !e.IsSimulated && e.TimestampUtc >= hour.StartUtc && e.TimestampUtc < hour.EndUtc)
+                .OrderBy(e => e.TimestampUtc).ThenBy(e => e.Id).Select(e => new RunEvent(e.TimestampUtc, e.Type)).ToListAsync(ct);
+            var r = RunTimeMath.Compute(new Period(hour.StartUtc, until), inside,
+                before is { } b ? RunTimeMath.StateOf(b) : MachineRunState.Unknown);
+            var full = (hour.EndUtc - hour.StartUtc).TotalSeconds;
+            await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.RunSeconds, hour, new CounterResult(r.RunningSeconds, r.KnownSeconds / full), ct);
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<MachineEvent>> GetMachineEventsAsync(int? machineId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.MachineEvents.AsNoTracking()
+            .Where(e => (machineId == null || e.MachineId == machineId) && e.TimestampUtc >= fromUtc && e.TimestampUtc < toUtc)
+            .OrderBy(e => e.TimestampUtc).ThenBy(e => e.Id).ToListAsync(ct);
+    }
+
+    public async Task<MachineEvent?> GetLastEventAsync(int machineId, DateTime? beforeUtc = null, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.MachineEvents.AsNoTracking()
+            .Where(e => e.MachineId == machineId && (beforeUtc == null || e.TimestampUtc < beforeUtc))
+            .OrderByDescending(e => e.TimestampUtc).ThenByDescending(e => e.Id).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task AddMachineEventAsync(MachineEvent machineEvent, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        db.MachineEvents.Add(machineEvent);
         await db.SaveChangesAsync(ct);
     }
 

@@ -1,3 +1,4 @@
+using FactoryMonitor.Application;
 using FactoryMonitor.Background;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Core.Interfaces;
@@ -18,12 +19,14 @@ try
     builder.Services.AddWindowsService(o => o.ServiceName = "MYG Factory Monitor Collector");
     builder.Services.AddSerilog();
     builder.Services.AddFactoryMonitorInfrastructure();
+    builder.Services.AddFactoryMonitorApplication();
     builder.Services.AddSingleton<IPlcReaderFactory, PlcReaderFactory>();
     builder.Services.AddSingleton<DatabaseReadiness>();
     builder.Services.AddHostedService<HeartbeatWorker>();
     builder.Services.AddHostedService<CollectorWorker>();
     builder.Services.AddHostedService<RawReadWorker>();
     builder.Services.AddHostedService<HistoryWorker>();
+    builder.Services.AddHostedService<MachineEventWorker>();
     builder.Services.AddSingleton<IReleaseSource>(_ =>
         new GitHubReleaseSource(GitHubReleaseSource.CreateClient(), GitHubReleaseSource.LatestReleaseUrl));
     builder.Services.AddHostedService<UpdateWorker>();
