@@ -42,6 +42,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public BrandViewModel Brand { get; }
     public UpdateViewModel Update { get; }
+    /// <summary>Başlıktaki alarm sayısı da buradan okunur.</summary>
+    public AlarmsViewModel Alarms { get; }
 
     public ObservableCollection<NavItem> MainItems { get; }
     public ObservableCollection<NavItem> MachineItems { get; } = [];
@@ -56,8 +58,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
         ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy,
-        ReportsViewModel reports, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
+        ReportsViewModel reports, AlarmsViewModel alarms, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
     {
+        Alarms = alarms;
         (_events, _energy, _reports) = (events, energy, reports);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
@@ -76,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Enerji Analizi", "ChartColumn", () => _energy),
             Planned("Üretim Analizi", "ChartLine", "Faz 9", "Tonaj, çalışma ve duruş süreleri, ton başına enerji."),
             new("Raporlar", "FileText", () => _reports),
-            Planned("Alarmlar", "BellRing", "Faz 9", "Aktif alarmlar, onaylama ve geçmiş."),
+            new("Alarmlar", "BellRing", () => Alarms),
             new("Olay Geçmişi", "History", () => _events),
             new("Ayarlar", "Settings", () => _settings),
         ];
@@ -101,6 +104,9 @@ public sealed partial class MainViewModel : ObservableObject
         await _settings.OpenStorageAsync();
     }
 
+    [RelayCommand]
+    private Task OpenAlarmsAsync() => NavigateAsync(MainItems.First(i => i.Title == "Alarmlar"));
+
     private void OpenMachine(int id)
     {
         if (MachineItems.FirstOrDefault(m => m.MachineId == id) is { } item) NavigateCommand.Execute(item);
@@ -124,6 +130,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (ready)
                 {
                     Apply(await Task.Run(() => _dashboard.GetSnapshotAsync(ct), ct));
+                    await Alarms.RefreshActiveAsync(); // hata kendi içinde loglanır, döngüyü durdurmaz
                     await Task.Run(() => _screens.Service.RefreshAsync(ct), ct);
                     if (CurrentPage is MachineDetailViewModel machine) await machine.RefreshScreenAsync();
                     else await Task.Run(() => _screens.Service.ReadAsync([], ct), ct); // trend geçmişi birikmeye devam etsin

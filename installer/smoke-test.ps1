@@ -99,6 +99,8 @@ if ($Mode -eq 'portable') {
     foreach ($page in 'Makine yönetimi', 'PLC bağlantıları', 'Tag yönetimi', 'Enerji kaynakları', 'Gaz sayaçları', 'Veri saklama', 'Ayar şifresi', 'Enerji kaynakları') {
         Click (Find $ae::NameProperty $page)
     }
+    Click (Find $ae::NameProperty 'Alarm tanımları')
+    if (-not (Find $ae::AutomationIdProperty 'AlarmDefinitionList')) { throw 'Alarm tanımları sayfası açılmadı' }
     # Ekran tasarımcısı: hazır ekran oluştur, yayınla, makine sayfasında gör
     Click (Find $ae::NameProperty 'Ekran tasarımcısı')
     Click (Find $ae::NameProperty 'Tasarla Feldspat')
@@ -117,6 +119,8 @@ if ($Mode -eq 'portable') {
     if (-not (Find $ae::AutomationIdProperty 'EnergyRangeText')) { throw 'Enerji Analizi sayfası açılmadı' }
     Click (Find $ae::NameProperty 'Raporlar')
     if (-not (Find $ae::AutomationIdProperty 'ReportList')) { throw 'Raporlar sayfası açılmadı' }
+    Click (Find $ae::NameProperty 'Alarmlar')
+    if (-not (Find $ae::AutomationIdProperty 'AlarmHistoryList')) { throw 'Alarmlar sayfası açılmadı' }
     Click (Find $ae::NameProperty 'Olay Geçmişi')
     Start-Sleep 3
     if (Select-String -Path "$data\logs\app-*.log" -Pattern '\[ERR\]' -Quiet) {

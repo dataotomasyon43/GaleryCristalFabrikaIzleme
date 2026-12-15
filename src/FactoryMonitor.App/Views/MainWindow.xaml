@@ -10,6 +10,7 @@
     <DataTemplate DataType="{x:Type vm:EventHistoryViewModel}"><v:EventHistoryView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:EnergyAnalysisViewModel}"><v:EnergyAnalysisView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><v:ReportsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AlarmsViewModel}"><v:AlarmsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlannedPageViewModel}"><v:PlannedPageView /></DataTemplate>
 
     <DataTemplate x:Key="NavTemplate">
@@ -61,6 +62,13 @@
       <Border DockPanel.Dock="Top" Padding="24,0" Height="60" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding OpenAlarmsCommand}" Margin="0,0,20,0" Cursor="Hand" Focusable="False" AutomationProperties.AutomationId="HeaderAlarmCount" AutomationProperties.Name="{Binding Alarms.CountText}"
+                    Visibility="{Binding Alarms.HasActive, Converter={StaticResource VisibleWhen}}">
+              <Button.Template><ControlTemplate TargetType="Button"><StackPanel Orientation="Horizontal" Background="Transparent">
+                <Ellipse Width="10" Height="10" Fill="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Alarms.CountText}" Foreground="{StaticResource DangerBrush}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </StackPanel></ControlTemplate></Button.Template>
+            </Button>
             <c:StatusIndicator Label="Veritabanı" Status="{Binding DatabaseStatus}" Margin="0,0,20,0" />
             <c:StatusIndicator Label="Veri toplama" Status="{Binding CollectorStatus}" Margin="0,0,20,0" />
             <c:StatusIndicator Label="Enerji PLC" Status="{Binding EnergyPlcStatus}" Margin="0,0,24,0" />

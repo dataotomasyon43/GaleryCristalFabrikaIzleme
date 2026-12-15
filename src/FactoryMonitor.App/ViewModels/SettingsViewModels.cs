@@ -22,7 +22,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public SettingsViewModel(DataStorageViewModel storage, MachineSettingsViewModel machines, TagSettingsViewModel tags,
         ScreenSettingsViewModel screens, BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update,
-        ChangePasswordViewModel password, SettingsLockViewModel settingsLock,
+        ChangePasswordViewModel password, SettingsLockViewModel settingsLock, AlarmSettingsViewModel alarms,
         ConfigurationService configuration, ILoggerFactory loggers) : base("Ayarlar")
     {
         SettingsSection Planned(string title, string icon, string phase, string text) =>
@@ -40,7 +40,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             new("Ekran tasarımcısı", "LayoutTemplate", screens),
             Planned("Ana sayfa düzeni", "LayoutDashboard", "Faz 5", "KPI kartlarının seçimi ve sırası."),
             Planned("Rapor şablonları", "FileText", "Faz 8", "Kaydedilmiş rapor tanımları."),
-            Planned("Alarm tanımları", "BellRing", "Faz 9", "Alarm sınırları, gecikme ve önem seviyesi."),
+            new("Alarm tanımları", "BellRing", alarms),
             Planned("Kullanıcı yönetimi", "Users", "Faz 9", "Kullanıcılar, roller ve yetkiler."),
             new("Ayar şifresi", "KeyRound", password),
             new("Veri saklama", "Database", storage),
