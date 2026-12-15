@@ -1,4 +1,5 @@
 using FactoryMonitor.Core.Entities;
+using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Time;
 
@@ -41,4 +42,10 @@ public interface IHistoryStore
     /// machineId null ise tüm makineler; verildiğinde yalnızca o makinenin olayları (ona bağlı PLC'ler dahil).
     /// </summary>
     Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(DateTime fromUtc, DateTime toUtc, int? machineId = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// [fromUtc, toUtc) içinde başlayan saatlik veya günlük özet satırları (PcComputed). machineIds boşsa tüm makineler.
+    /// </summary>
+    Task<IReadOnlyList<AggregateRow>> GetAggregatesAsync(AggregateLevel level, AggregateMetric metric, DateTime fromUtc, DateTime toUtc,
+        IReadOnlyCollection<int> machineIds, CancellationToken ct = default);
 }

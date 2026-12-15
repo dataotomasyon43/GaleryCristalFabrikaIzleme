@@ -248,4 +248,27 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
         }
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task<IReadOnlyList<AggregateRow>> GetAggregatesAsync(AggregateLevel level, AggregateMetric metric, DateTime fromUtc, DateTime toUtc,
+        IReadOnlyCollection<int> machineIds, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        return level == AggregateLevel.Hour
+            ? await QueryAsync(db.HourlyAggregates, metric, fromUtc, toUtc, machineIds, ct)
+            : await QueryAsync(db.DailyAggregates, metric, fromUtc, toUtc, machineIds, ct);
+    }
+
+    private static async Task<IReadOnlyList<AggregateRow>> QueryAsync<T>(DbSet<T> set, AggregateMetric metric, DateTime fromUtc, DateTime toUtc,
+        IReadOnlyCollection<int> machineIds, CancellationToken ct) where T : AggregateBase
+    {
+        var rows = set.AsNoTracking().Where(a => a.Metric == metric && a.Source == AggregateSource.PcComputed
+            && a.PeriodStartUtc >= fromUtc && a.PeriodStartUtc < toUtc);
+        if (machineIds.Count > 0)
+        {
+            var ids = machineIds.ToList();
+            rows = rows.Where(a => ids.Contains(a.MachineId));
+        }
+        return await rows.OrderBy(a => a.PeriodStartUtc)
+            .Select(a => new AggregateRow(a.MachineId, a.PeriodStartUtc, a.PeriodEndUtc, a.Value, a.CoveragePercent)).ToListAsync(ct);
+    }
 }

@@ -3,4 +3,11 @@
   <SolidColorBrush x:Key="ChartElectricityBrush" Color="{StaticResource PrimaryColor}" />
   <SolidColorBrush x:Key="ChartGasBrush" Color="{StaticResource WarningColor}" />
   <SolidColorBrush x:Key="ChartGridBrush" Color="{StaticResource BorderColor}" />
+  <!-- Makine karşılaştırmasında seri sırası -->
+  <SolidColorBrush x:Key="ChartSeries1Brush" Color="{StaticResource PrimaryColor}" />
+  <SolidColorBrush x:Key="ChartSeries2Brush" Color="{StaticResource WarningColor}" />
+  <SolidColorBrush x:Key="ChartSeries3Brush" Color="{StaticResource SuccessColor}" />
+  <SolidColorBrush x:Key="ChartSeries4Brush" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="ChartSeries5Brush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="ChartSeries6Brush" Color="{StaticResource PrimaryLightColor}" />
 </ResourceDictionary>

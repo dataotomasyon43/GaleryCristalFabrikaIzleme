@@ -15,6 +15,7 @@ public static class ApplicationServices
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<ConfigurationService>();
         services.AddSingleton<TrendHistory>();
+        services.AddSingleton<History.ConsumptionService>();
         services.AddSingleton<ScreenService>();
         foreach (var v in AssemblyScanner.FindValidatorsInAssembly(typeof(ApplicationServices).Assembly))
             services.AddSingleton(v.InterfaceType, v.ValidatorType);

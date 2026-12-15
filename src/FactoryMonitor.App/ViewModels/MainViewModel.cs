@@ -32,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DashboardViewModel _home;
     private readonly SettingsViewModel _settings;
     private readonly EventHistoryViewModel _events;
+    private readonly EnergyAnalysisViewModel _energy;
     private readonly IBrandingStore _brandingStore;
     private readonly CollectorLauncher _collector;
     private readonly ScreenLoader _screens;
@@ -52,9 +53,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool IsSimulated { get; set; }
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
-        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, ILogger<MainViewModel> logger)
+        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy, ILogger<MainViewModel> logger)
     {
-        _events = events;
+        (_events, _energy) = (events, energy);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine);
@@ -69,7 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
         MainItems =
         [
             new("Ana Sayfa", "LayoutDashboard", () => _home),
-            Planned("Enerji Analizi", "ChartColumn", "Faz 7 ve 9", "Dönemsel tüketim grafikleri ve makine karşılaştırmaları."),
+            new("Enerji Analizi", "ChartColumn", () => _energy),
             Planned("Üretim Analizi", "ChartLine", "Faz 9", "Tonaj, çalışma ve duruş süreleri, ton başına enerji."),
             Planned("Raporlar", "FileText", "Faz 8", "Hazır raporlar, Excel ve PDF çıktısı, yazdırma."),
             Planned("Alarmlar", "BellRing", "Faz 9", "Aktif alarmlar, onaylama ve geçmiş."),

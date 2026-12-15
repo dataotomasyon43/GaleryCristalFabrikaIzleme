@@ -37,6 +37,15 @@ public sealed class FactoryCalendar(TimeZoneInfo zone)
         return Local(first, first.AddMonths(1));
     }
 
+    /// <summary>Yerel takvim gününün (saat dilimsiz tarih) UTC karşılığı.</summary>
+    public Period LocalDay(DateTime localDate) => Local(localDate.Date, localDate.Date.AddDays(1));
+
+    public Period Year(DateTime utc)
+    {
+        var first = new DateTime(ToLocal(utc).Year, 1, 1);
+        return Local(first, first.AddYears(1));
+    }
+
     private Period Local(DateTime start, DateTime end) =>
         new(TimeZoneInfo.ConvertTimeToUtc(start, zone), TimeZoneInfo.ConvertTimeToUtc(end, zone));
 }
