@@ -23,6 +23,7 @@ try
     builder.Services.AddHostedService<HeartbeatWorker>();
     builder.Services.AddHostedService<CollectorWorker>();
     builder.Services.AddHostedService<RawReadWorker>();
+    builder.Services.AddHostedService<HistoryWorker>();
     builder.Services.AddSingleton<IReleaseSource>(_ =>
         new GitHubReleaseSource(GitHubReleaseSource.CreateClient(), GitHubReleaseSource.LatestReleaseUrl));
     builder.Services.AddHostedService<UpdateWorker>();

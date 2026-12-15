@@ -1,0 +1,89 @@
+using FactoryMonitor.Core.Entities;
+using FactoryMonitor.Core.Enums;
+using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Screens;
+using FactoryMonitor.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace FactoryMonitor.Infrastructure.Repositories;
+
+public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : IHistoryStore
+{
+    /// <summary>Arayüzün güncel saydığı sınırla aynıdır (DashboardService.MaxValueAge).</summary>
+    private static readonly TimeSpan MaxValueAge = TimeSpan.FromSeconds(15);
+
+    private readonly record struct Reading(double? Value, DataQuality Quality, bool IsSimulated);
+
+    public async Task WriteSamplesAsync(DateTime minuteUtc, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        var live = await db.LiveValues.AsNoTracking().ToDictionaryAsync(l => l.TagId, ct);
+
+        Reading Read(int tagId)
+        {
+            if (!live.TryGetValue(tagId, out var l) || l.ReadAtUtc is not { } at) return new(null, DataQuality.NoData, l?.IsSimulated ?? false);
+            if (l.Quality != DataQuality.Good) return new(null, l.Quality, l.IsSimulated);
+            if (minuteUtc - at > MaxValueAge || l.Value is null) return new(null, DataQuality.Stale, l.IsSimulated);
+            return new(l.Value, DataQuality.Good, l.IsSimulated);
+        }
+
+        // Makineye bağlı satırlar; makinesiz (fabrika toplamı) satırlar makine örneği üretmez.
+        var energyMaps = await db.EnergyTagMappings.AsNoTracking().Where(m => m.MachineId != null).ToListAsync(ct);
+        var gasMaps = await db.GasTagMappings.AsNoTracking().Where(m => m.MachineId != null && m.Metric == GasMetric.Total).ToListAsync(ct);
+
+        var existingEnergy = (await db.EnergySamples.Where(s => s.TimestampUtc == minuteUtc).Select(s => s.MachineId).ToListAsync(ct)).ToHashSet();
+        var existingGas = (await db.GasSamples.Where(s => s.TimestampUtc == minuteUtc).Select(s => s.MachineId).ToListAsync(ct)).ToHashSet();
+        var existingTags = (await db.TagSamples.Where(s => s.TimestampUtc == minuteUtc).Select(s => s.TagId).ToListAsync(ct)).ToHashSet();
+
+        foreach (var g in energyMaps.GroupBy(m => m.MachineId!.Value).Where(g => !existingEnergy.Contains(g.Key)))
+        {
+            var used = g.Where(m => m.Metric is EnergyMetric.Total or EnergyMetric.ActivePower or EnergyMetric.CurrentAverage).ToList();
+            if (used.Count == 0) continue;
+            Reading? R(EnergyMetric metric) => used.FirstOrDefault(m => m.Metric == metric) is { } m ? Read(m.TagId) : null;
+            var (total, power, current) = (R(EnergyMetric.Total), R(EnergyMetric.ActivePower), R(EnergyMetric.CurrentAverage));
+            var all = new[] { total, power, current }.OfType<Reading>().ToList();
+            db.EnergySamples.Add(new EnergySample
+            {
+                MachineId = g.Key, TimestampUtc = minuteUtc, TotalKwh = total?.Value, PowerKw = power?.Value, CurrentAverage = current?.Value,
+                Quality = Worst(all), IsSimulated = all.Any(r => r.IsSimulated),
+            });
+        }
+
+        foreach (var m in gasMaps.GroupBy(m => m.MachineId!.Value).Where(g => !existingGas.Contains(g.Key)).Select(g => g.First()))
+        {
+            var r = Read(m.TagId);
+            db.GasSamples.Add(new GasSample { MachineId = m.MachineId!.Value, TimestampUtc = minuteUtc, TotalM3 = r.Value, Quality = r.Quality, IsSimulated = r.IsSimulated });
+        }
+
+        var trendTags = db.ScreenWidgets.Where(w => w.WidgetType == WidgetCatalog.Trend && w.TagId != null && w.Layout!.Status == LayoutStatus.Published).Select(w => w.TagId!.Value);
+        var tagIds = await db.PlcTags.AsNoTracking()
+            .Where(t => t.IsActive && t.DataType != TagDataType.Bool && (t.Connection!.Role == ConnectionRole.Machine || trendTags.Contains(t.Id)))
+            .Select(t => t.Id).ToListAsync(ct);
+        foreach (var id in tagIds.Where(id => !existingTags.Contains(id)))
+        {
+            var r = Read(id);
+            db.TagSamples.Add(new TagSample { TagId = id, TimestampUtc = minuteUtc, Value = r.Value, Quality = r.Quality, IsSimulated = r.IsSimulated });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Birleşik örneğin kalitesi: tamamı iyiyse iyi, değilse en kötü olanı.</summary>
+    private static DataQuality Worst(IReadOnlyList<Reading> readings)
+    {
+        if (readings.Count == 0) return DataQuality.NotConfigured;
+        static int Rank(DataQuality q) => q switch
+        {
+            DataQuality.Good => 0, DataQuality.NotConfigured => 1, DataQuality.NoData => 2, DataQuality.Stale => 3, DataQuality.Bad => 4, _ => 5,
+        };
+        return readings.Select(r => r.Quality).MaxBy(Rank);
+    }
+
+    public async Task DeleteOldAsync(DateTime tagSamplesBeforeUtc, DateTime energyGasSamplesBeforeUtc, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        await db.TagSamples.Where(s => s.TimestampUtc < tagSamplesBeforeUtc).ExecuteDeleteAsync(ct);
+        await db.EnergySamples.Where(s => s.TimestampUtc < energyGasSamplesBeforeUtc).ExecuteDeleteAsync(ct);
+        await db.GasSamples.Where(s => s.TimestampUtc < energyGasSamplesBeforeUtc).ExecuteDeleteAsync(ct);
+    }
+}
