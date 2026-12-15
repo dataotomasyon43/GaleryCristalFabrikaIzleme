@@ -30,15 +30,14 @@ public sealed class RawReadWorker(
 
     public static async Task<RawReadResult> ReadAsync(IPlcReaderFactory readers, RawReadRequest r, CancellationToken ct)
     {
-        if (!ModbusAddress.TryParse(r.Family, r.Address, out var address))
-            return new(false, $"\"{r.Address}\" geçerli bir adres değil. Örnek: D21000, M0", false, []);
+        if (!PlcAddress.TryParse(r.Family, r.Address, out var address))
+            return new(false, $"\"{r.Address}\" geçerli bir adres değil. Örnek: {(r.Family == PlcFamily.SiemensS7 ? "DB10.DBD4, M0.0" : "D21000, M0")}", false, []);
         try
         {
-            await using var reader = await readers.ConnectAsync(PlcProtocol.ModbusTcp,
+            await using var reader = await readers.ConnectAsync(r.Family.Protocol(),
                 new PlcEndpoint(r.IpAddress, r.Port, r.UnitId, r.TimeoutMs), ct);
-            if (address.IsBit)
-                return new(true, null, true, [(await reader.ReadBitsAsync(address.Area, address.Offset, 1, ct))[0] ? (ushort)1 : (ushort)0]);
-            return new(true, null, false, await reader.ReadRegistersAsync(address.Area, address.Offset, Math.Clamp(r.Count, 1, 4), ct));
+            var data = await reader.ReadAsync(address.Range(Math.Clamp(r.Count, 1, 4)), ct);
+            return new(true, null, address.IsBit, address.Extract(data));
         }
         catch (Exception ex) when (ex is PlcConnectionException or PlcRequestRejectedException)
         {

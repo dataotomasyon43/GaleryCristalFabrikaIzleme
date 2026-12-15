@@ -73,7 +73,7 @@ public class DashboardServiceTests
     [Fact]
     public async Task Machine_own_bit_wins_and_current_is_the_fallback()
     {
-        MachineTagValue Own(double value, int age) => new(1, 5, "Çalışıyor", "M100", TagDataType.Bool, null, 0, true,
+        MachineTagValue Own(double value, int age) => new(1, 5, "Çalışıyor", "M100", TagDataType.Bool, null, 0, true, false,
             new LiveValue { Value = value, Quality = DataQuality.Good, ReadAtUtc = Now.AddSeconds(-age) });
         async Task<MachineSnapshot> Get(MachineTagValue own) =>
             (await new DashboardService(new FakeStore(null, [Value(1, EnergyMetric.RunningByCurrent, 1)], [own]), new FixedTime())

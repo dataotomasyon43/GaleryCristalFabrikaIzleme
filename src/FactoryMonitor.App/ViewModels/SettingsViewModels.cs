@@ -50,6 +50,16 @@ public sealed partial class SettingsViewModel : PageViewModel
         ];
         Selected = Sections.First(s => s.Page is DataStorageViewModel);
         Selected.IsSelected = true;
+        machines.PlcRequested += (machine, connection) =>
+        {
+            plc.Request(machine.Id, connection?.Id);
+            SelectCommand.Execute(Sections.First(s => s.Page == plc));
+        };
+        machines.TagsRequested += connection =>
+        {
+            tags.RequestedConnection = connection.Id;
+            SelectCommand.Execute(Sections.First(s => s.Page == tags));
+        };
         Lock = settingsLock;
         Lock.Unlocked += () => Selected.Page.ActivateAsync();
     }

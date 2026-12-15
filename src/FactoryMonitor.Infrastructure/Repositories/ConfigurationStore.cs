@@ -17,7 +17,7 @@ public sealed class ConfigurationStore(IDbContextFactory<MonitorDbContext> facto
     public async Task<IReadOnlyList<PlcConnection>> GetConnectionsAsync(CancellationToken ct = default)
     {
         await using var db = factory.CreateDbContext();
-        return await db.PlcConnections.AsNoTracking().OrderBy(c => c.MachineId != null).ThenBy(c => c.Name).ToListAsync(ct);
+        return await db.PlcConnections.AsNoTracking().Include(c => c.Machine).OrderBy(c => c.MachineId != null).ThenBy(c => c.Name).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<PlcTag>> GetTagsAsync(CancellationToken ct = default)
@@ -82,9 +82,15 @@ public sealed class ConfigurationStore(IDbContextFactory<MonitorDbContext> facto
                 if (gasRow is not null) db.Remove(gasRow);
                 continue;
             }
-            tag ??= await db.PlcTags.FirstOrDefaultAsync(t => t.ConnectionId == c.Template.ConnectionId && t.Name == c.Template.Name, ct);
+            // Kaynak PLC değişse de ölçümün tag'i, dolayısıyla geçmişi aynı kalır.
+            tag ??= await db.PlcTags.Where(t => t.Name == c.Template.Name)
+                .OrderByDescending(t => t.ConnectionId == c.Template.ConnectionId).FirstOrDefaultAsync(ct);
             if (tag is null) db.Add(tag = c.Template);
-            else if (tag.Address != c.Address) (tag.Address, tag.Verification) = (c.Address, TagVerification.Unverified);
+            else if (Source(tag) != Source(c.Template))
+            {
+                (tag.ConnectionId, tag.Address, tag.DataType, tag.Scale, tag.WordOrder, tag.ByteOrder) = Source(c.Template);
+                tag.Verification = TagVerification.Unverified;
+            }
             tag.IsActive = true;
 
             if (c.Energy is { } e && energyRow is null) db.Add(new EnergyTagMapping { MachineId = machineId, Metric = e, Tag = tag });
@@ -95,6 +101,9 @@ public sealed class ConfigurationStore(IDbContextFactory<MonitorDbContext> facto
             (await db.Machines.FirstAsync(m => m.Id == machineId, ct)).HasGasMeter = changes.Any(c => c.Address is not null);
         await db.SaveChangesAsync(ct);
     }
+
+    private static (int, string, TagDataType, double, WordOrder, ByteOrder) Source(PlcTag t) =>
+        (t.ConnectionId, t.Address, t.DataType, t.Scale, t.WordOrder, t.ByteOrder);
 
     public async Task<bool> DeleteTagAsync(int tagId, CancellationToken ct = default)
     {

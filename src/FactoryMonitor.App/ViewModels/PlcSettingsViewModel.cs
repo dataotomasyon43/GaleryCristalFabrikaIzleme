@@ -24,7 +24,7 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial IReadOnlyList<Machine> Machines { get; set; } = [];
     [ObservableProperty] public partial Machine? Machine { get; set; }
-    [ObservableProperty] public partial Option<PlcFamily> Family { get; set; } = FamilyOptions[0];
+    [ObservableProperty] public partial Option<PlcFamily> Family { get; set; } = TagOptions.Families[0];
     [ObservableProperty] public partial string IpAddress { get; set; } = "";
     [ObservableProperty] public partial string Port { get; set; } = "502";
     [ObservableProperty] public partial string UnitId { get; set; } = "1";
@@ -37,22 +37,37 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
     [ObservableProperty] public partial bool IsTestError { get; set; }
     [ObservableProperty] public partial IReadOnlyList<RawInterpretation> Interpretations { get; set; } = [];
 
-    private static readonly Option<PlcFamily>[] FamilyOptions =
-    [
-        new("Delta AS serisi", PlcFamily.DeltaAs), new("Delta DVP serisi", PlcFamily.DeltaDvp), new("Diğer (Modbus adresiyle)", PlcFamily.GenericModbus),
-    ];
-    public IReadOnlyList<Option<PlcFamily>> Families => FamilyOptions;
+    public IReadOnlyList<Option<PlcFamily>> Families => TagOptions.Families;
+    public string AddressHint => TagOptions.Hint(Family.Value);
+    public bool IsSiemens => Family.Value == PlcFamily.SiemensS7;
+    public string UnitLabel => IsSiemens ? "Slot (1200 ve 1500 için 1, 300 için 2)" : "İstasyon no (Unit ID)";
 
-    public string AddressHint => Family.Value switch
+    partial void OnFamilyChanged(Option<PlcFamily> oldValue, Option<PlcFamily> newValue)
     {
-        PlcFamily.DeltaAs => "Örnek adresler: D21000, M0, X0.4",
-        PlcFamily.DeltaDvp => "Örnek adresler: D500, M100, X10",
-        _ => "Örnek adresler: HR100 (holding), IR100 (input), C10 (coil), DI10. Sıfırdan başlar.",
-    };
+        OnPropertyChanged(nameof(AddressHint));
+        OnPropertyChanged(nameof(IsSiemens));
+        OnPropertyChanged(nameof(UnitLabel));
+        if (_loading) return;
+        // Elle değiştirilmemiş port yeni modele uydurulur.
+        if (Port == oldValue.Value.DefaultPort().ToString()) Port = newValue.Value.DefaultPort().ToString();
+        if (IsSiemens) UnitId = "1";
+        TestAddress = TagOptions.Example(newValue.Value);
+    }
 
-    partial void OnFamilyChanged(Option<PlcFamily> value) => OnPropertyChanged(nameof(AddressHint));
+    /// <summary>Makine ekranından gelindiğinde açılacak bağlantı.</summary>
+    private (int MachineId, int? ConnectionId)? _requested;
 
-    public override Task ActivateAsync() => GuardAsync(() => ReloadAsync(Selected?.Id));
+    public void Request(int machineId, int? connectionId) => _requested = (machineId, connectionId);
+
+    public override Task ActivateAsync() => GuardAsync(async () =>
+    {
+        var request = _requested;
+        _requested = null;
+        await ReloadAsync(request is { } r ? r.ConnectionId : Selected?.Id);
+        if (request is not { ConnectionId: null } add) return;
+        New();
+        Machine = Machines.FirstOrDefault(m => m.Id == add.MachineId);
+    });
 
     private async Task ReloadAsync(int? select)
     {
@@ -71,13 +86,15 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
 
     private void Load(PlcConnection c)
     {
+        _loading = true;
         IsMachineConnection = c.Role == ConnectionRole.Machine;
         CanDelete = IsMachineConnection && c.Id != 0;
         (Name, IpAddress, Port, UnitId, TimeoutMs, IsEnabled) =
             (c.Name, c.IpAddress ?? "", c.Port.ToString(), c.UnitId.ToString(), c.TimeoutMs.ToString(), c.IsEnabled);
         Machine = Machines.FirstOrDefault(m => m.Id == c.MachineId);
-        Family = FamilyOptions.First(f => f.Value == c.Family);
-        TestAddress = IsMachineConnection ? "D0" : "D21000";
+        Family = TagOptions.Families.First(f => f.Value == c.Family);
+        _loading = false;
+        TestAddress = IsMachineConnection ? TagOptions.Example(c.Family) : "D21000";
         (TestMessage, Interpretations, IsConfirmingDelete) = (null, [], false);
         Show(null);
     }
@@ -91,7 +108,21 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
     private void New()
     {
         Selected = null;
-        Load(new PlcConnection { Name = "", Role = ConnectionRole.Machine, Family = PlcFamily.DeltaDvp });
+        Load(new PlcConnection { Name = "", Role = ConnectionRole.Machine, Family = PlcFamily.SiemensS7, Port = PlcFamily.SiemensS7.DefaultPort(), IsEnabled = true });
+    }
+
+    /// <summary>Aynı tip PLC'leri hızlı eklemek için: model ve ayarlar kalır, makine, ad ve IP yeniden girilir.</summary>
+    [RelayCommand]
+    private void Duplicate()
+    {
+        if (Selected is not { } c) return;
+        Selected = null;
+        Load(new PlcConnection
+        {
+            Name = "", Role = ConnectionRole.Machine, Family = c.Family, Port = c.Port, UnitId = c.UnitId, TimeoutMs = c.TimeoutMs,
+            IpAddress = c.IpAddress, IsEnabled = c.IsEnabled,
+        });
+        Show("Makineyi seçin, IP adresini değiştirip kaydedin.");
     }
 
     [RelayCommand]
@@ -135,7 +166,7 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
         (TestMessage, IsTestError) = ("Okunuyor…", false);
         var (result, error) = await remote.TestAsync(c, TestAddress, 2);
         (TestMessage, IsTestError) = (error ?? "PLC yanıt verdi. HMI'daki değerle eşleşen satır doğru biçimdir.", error is not null);
-        if (result is not null) Interpretations = Interpret(result);
+        if (result is not null) Interpretations = IsSiemens ? InterpretSiemens(result) : Interpret(result);
     });
 
     internal static IReadOnlyList<RawInterpretation> Interpret(RawReadResult r)
@@ -155,13 +186,25 @@ public sealed partial class PlcSettingsViewModel(ConfigurationService service, I
         ];
     }
 
+    internal static IReadOnlyList<RawInterpretation> InterpretSiemens(RawReadResult r)
+    {
+        if (r.IsBit) return Interpret(r);
+        if (r.Registers.Count == 1) return [new("İşaretli (Int)", ((short)r.Registers[0]).ToString("N0")), new("İşaretsiz (Byte, Word, UInt)", r.Registers[0].ToString("N0"))];
+        var value = r.Registers[0] << 16 | r.Registers[1];
+        return
+        [
+            new("Real", BitConverter.Int32BitsToSingle(value).ToString("G7")), new("DInt", value.ToString("N0")),
+            new("UDInt", ((uint)value).ToString("N0")), new("Onaltılık", $"16#{value:X8}"),
+        ];
+    }
+
     private PlcConnection? Draft(bool enabled)
     {
-        if (!byte.TryParse(UnitId, out var unit)) { Show("Unit ID 0 ile 255 arasında olmalıdır.", true); return null; }
+        if (!byte.TryParse(UnitId, out var unit)) { Show((IsSiemens ? "Slot" : "İstasyon no") + " 0 ile 255 arasında olmalıdır.", true); return null; }
         return new PlcConnection
         {
             Id = Selected?.Id ?? 0, Name = Name.Trim(), Role = Selected?.Role ?? ConnectionRole.Machine,
-            MachineId = IsMachineConnection ? Machine?.Id : null, Family = Family.Value, Protocol = PlcProtocol.ModbusTcp,
+            MachineId = IsMachineConnection ? Machine?.Id : null, Family = Family.Value, Protocol = Family.Value.Protocol(),
             IpAddress = string.IsNullOrWhiteSpace(IpAddress) ? null : IpAddress.Trim(), Port = int.TryParse(Port, out var p) ? p : 0, UnitId = unit,
             TimeoutMs = int.TryParse(TimeoutMs, out var t) ? t : 0, ReconnectDelayMs = Selected?.ReconnectDelayMs ?? 5000, IsEnabled = enabled,
         };

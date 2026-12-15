@@ -21,6 +21,7 @@ public static class RegisterDecoder
         return type switch
         {
             TagDataType.Bool => bits != 0 ? 1 : 0,
+            TagDataType.UInt8 => (byte)bits,
             TagDataType.Int16 => (short)bits,
             TagDataType.UInt16 => (ushort)bits,
             TagDataType.Int32 => (int)bits,

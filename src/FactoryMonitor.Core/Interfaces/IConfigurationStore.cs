@@ -7,6 +7,7 @@ namespace FactoryMonitor.Core.Interfaces;
 public interface IConfigurationStore
 {
     Task<IReadOnlyList<Machine>> GetMachinesAsync(CancellationToken ct = default);
+    /// <summary>Machine alanı dolu gelir.</summary>
     Task<IReadOnlyList<PlcConnection>> GetConnectionsAsync(CancellationToken ct = default);
     /// <summary>Connection alanı dolu gelir.</summary>
     Task<IReadOnlyList<PlcTag>> GetTagsAsync(CancellationToken ct = default);
@@ -26,5 +27,5 @@ public interface IConfigurationStore
     Task<bool> DeleteConnectionAsync(int connectionId, CancellationToken ct = default);
 }
 
-/// <param name="Template">Tag yoksa bu tanımla oluşturulur; varsa yalnızca adresi değişir.</param>
+/// <param name="Template">Tag yoksa bu tanımla oluşturulur; varsa kaynağı, adresi, tipi ve ölçeği buna göre güncellenir.</param>
 public sealed record MappingChange(EnergyMetric? Energy, GasMetric? Gas, string? Address, PlcTag Template);

@@ -24,6 +24,20 @@ public sealed partial class MachineSettingsViewModel(ConfigurationService servic
     [ObservableProperty] public partial IReadOnlyList<Option<int?>> RunningTags { get; set; } = [CurrentBased];
     [ObservableProperty] public partial Option<int?>? RunningTag { get; set; } = CurrentBased;
 
+    /// <summary>Makinenin PLC'leri; her satırdan PLC ayarına veya okunacak adreslere geçilir.</summary>
+    [ObservableProperty] public partial IReadOnlyList<PlcConnection> Connections { get; set; } = [];
+    public event Action<Machine, PlcConnection?>? PlcRequested;
+    public event Action<PlcConnection>? TagsRequested;
+
+    [RelayCommand]
+    private void OpenPlc(PlcConnection? connection)
+    {
+        if (Selected is { } m) PlcRequested?.Invoke(m, connection);
+    }
+
+    [RelayCommand]
+    private void OpenTags(PlcConnection connection) => TagsRequested?.Invoke(connection);
+
     public IReadOnlyList<string> Icons { get; } =
     [
         "Cog", "Factory", "Mountain", "Gem", "Hammer", "Flame", "Sparkles", "Fan",
@@ -44,21 +58,23 @@ public sealed partial class MachineSettingsViewModel(ConfigurationService servic
     {
         if (value is null) return;
         Load(value, isNew: false);
-        _ = GuardAsync(() => LoadRunningTagAsync(value));
+        _ = GuardAsync(() => LoadRelatedAsync(value));
     }
 
     private void Load(Machine m, bool isNew)
     {
         IsNew = isNew;
         (Name, Code, Category, Description, Icon, IsActive) = (m.Name, m.Code, m.Category ?? "", m.Description ?? "", m.Icon, m.IsActive);
+        Connections = [];
         (RunningTags, RunningTag) = ([CurrentBased], CurrentBased);
         Show(null);
     }
 
-    private async Task LoadRunningTagAsync(Machine m)
+    private async Task LoadRelatedAsync(Machine m)
     {
-        var (tags, current) = await Task.Run(async () => (await service.Store.GetTagsAsync(), await service.Store.GetRunningTagAsync(m.Id)));
+        var (connections, tags, current) = await Task.Run(async () => (await service.Store.GetConnectionsAsync(), await service.Store.GetTagsAsync(), await service.Store.GetRunningTagAsync(m.Id)));
         if (Selected != m) return;
+        Connections = [.. connections.Where(c => c.MachineId == m.Id)];
         RunningTags = [CurrentBased, .. tags
             .Where(t => t.Connection!.MachineId == m.Id && t.DataType == TagDataType.Bool && t.IsActive)
             .Select(t => new Option<int?>($"{t.Name} ({t.Address})", t.Id))];
@@ -90,7 +106,7 @@ public sealed partial class MachineSettingsViewModel(ConfigurationService servic
         });
         if (error is not null) { Show(error, true); return; }
         await ReloadAsync(draft.Id);
-        Show(wasNew ? "Makine eklendi. Sırada PLC bağlantısı ve enerji adresleri var." : "Kaydedildi.");
+        Show(wasNew ? "Makine eklendi. Şimdi aşağıdan PLC'sini ekleyin." : "Kaydedildi.");
     });
 
     [RelayCommand]

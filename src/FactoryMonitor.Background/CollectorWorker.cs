@@ -1,6 +1,8 @@
+using System.Text.Json;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Communication.Polling;
 using FactoryMonitor.Communication.Simulation;
+using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 
@@ -15,12 +17,15 @@ public sealed class CollectorWorker(
 
     private readonly ILogger _logger = loggers.CreateLogger<CollectorWorker>();
 
+    private sealed record Job(string Signature, CancellationTokenSource Stop, Task Run);
+
+    /// <summary>Anahtar PLC bağlantısının numarasıdır; simülasyon tek iş olarak sıfır numarayla çalışır.</summary>
+    private readonly Dictionary<int, Job> _jobs = [];
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await readiness.WaitAsync(stoppingToken);
         string? signature = null;
-        var running = Task.CompletedTask;
-        CancellationTokenSource? scope = null;
         try
         {
             while (true)
@@ -30,12 +35,7 @@ public sealed class CollectorWorker(
                     var config = await store.GetConfigurationAsync(stoppingToken);
                     if (config.Signature != signature)
                     {
-                        if (scope is not null) await scope.CancelAsync();
-                        await running;
-                        scope?.Dispose();
-                        scope = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                        if (!config.SimulationEnabled) await store.ClearSimulatedAsync(stoppingToken);
-                        running = Start(config, scope.Token);
+                        await ApplyAsync(config, stoppingToken);
                         signature = config.Signature;
                     }
                 }
@@ -49,23 +49,45 @@ public sealed class CollectorWorker(
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         finally
         {
-            await running;
-            scope?.Dispose();
+            await StopAsync(_jobs.Keys);
         }
     }
 
-    private Task Start(CollectorConfiguration config, CancellationToken ct)
+    /// <summary>Yalnızca tanımı değişen PLC'nin okuması yeniden başlatılır, diğerleri kesilmez.</summary>
+    private async Task ApplyAsync(CollectorConfiguration config, CancellationToken ct)
     {
+        var wanted = new Dictionary<int, (string Signature, Func<CancellationToken, Task> Run)>();
         if (config.SimulationEnabled)
+            wanted[0] = (config.Signature, t => SimulateAsync(config.Bindings, t));
+        else
+            foreach (var c in config.Connections.Where(c => c.IsEnabled && c.IpAddress is not null))
+            {
+                PlcTag[] tags = [.. config.Bindings.Where(b => b.Tag.ConnectionId == c.Id).Select(b => b.Tag)];
+                wanted[c.Id] = (JsonSerializer.Serialize(new { c, tags }),
+                    t => new PlcPoller(c, tags, readers, store, loggers.CreateLogger<PlcPoller>()).RunAsync(t));
+            }
+
+        await StopAsync(_jobs.Where(j => !wanted.TryGetValue(j.Key, out var w) || w.Signature != j.Value.Signature).Select(j => j.Key));
+        if (config.SimulationEnabled) _logger.LogWarning("SİMÜLASYON etkin. PLC'ler okunmuyor.");
+        else
         {
-            _logger.LogWarning("SİMÜLASYON etkin. PLC'ler okunmuyor.");
-            return SimulateAsync(config.Bindings, ct);
+            await store.ClearSimulatedAsync(ct);
+            _logger.LogInformation("{Count} PLC bağlantısı okunacak", wanted.Count);
         }
-        var enabled = config.Connections.Where(c => c.IsEnabled && c.IpAddress is not null).ToList();
-        _logger.LogInformation("{Count} PLC bağlantısı okunacak", enabled.Count);
-        return Task.WhenAll(enabled.Select(c => new PlcPoller(c,
-            [.. config.Bindings.Where(b => b.Tag.ConnectionId == c.Id).Select(b => b.Tag)],
-            readers, store, loggers.CreateLogger<PlcPoller>()).RunAsync(ct)));
+        foreach (var (id, (signature, run)) in wanted)
+        {
+            if (_jobs.ContainsKey(id)) continue;
+            var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _jobs[id] = new Job(signature, stop, run(stop.Token));
+        }
+    }
+
+    private async Task StopAsync(IEnumerable<int> ids)
+    {
+        Job[] jobs = [.. ids.ToList().Select(id => { _jobs.Remove(id, out var job); return job!; })];
+        foreach (var job in jobs) await job.Stop.CancelAsync();
+        await Task.WhenAll(jobs.Select(j => j.Run));
+        foreach (var job in jobs) job.Stop.Dispose();
     }
 
     private async Task SimulateAsync(IReadOnlyList<TagBinding> bindings, CancellationToken ct)

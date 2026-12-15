@@ -1,3 +1,6 @@
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Markup;
@@ -20,6 +23,13 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Sayfa kaydırılırken farenin altına gelen kapalı listenin seçimi değişmesin.
+        EventManager.RegisterClassHandler(typeof(ComboBox), UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(static (sender, wheel) =>
+        {
+            if (sender is not ComboBox { IsDropDownOpen: false } box || VisualTreeHelper.GetParent(box) is not UIElement parent) return;
+            wheel.Handled = true;
+            parent.RaiseEvent(new MouseWheelEventArgs(wheel.MouseDevice, wheel.Timestamp, wheel.Delta) { RoutedEvent = UIElement.MouseWheelEvent });
+        }));
         base.OnStartup(e);
         Log.Logger = LoggingSetup.CreateLogger("app");
         DispatcherUnhandledException += OnUnhandledException;

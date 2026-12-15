@@ -69,7 +69,9 @@ Elektrik sayaçları `taban + 4 × i`, diğerleri `taban + adım × i`.
 - [ ] Ölçekler HMI ondalıklarından çıkarıldı: kWh 0,001, gaz 0,1 m³, akım ve gerilim 0,1
 - [ ] Word sırası: düşük word önce varsayıldı (Delta alışılmış düzeni)
 - [ ] Modbus adresleri: AS serisinde D0 = 0x0000, M0 = 0x0000 (coil) varsayıldı
-- [ ] Merkezi PLC'nin IP adresi, portu, modeli
-- [ ] Makine PLC'lerinin modelleri, IP'leri, çalışma ve proses adresleri (HMI makrosu)
+- [x] Merkezi PLC: Delta AS, 192.168.1.25:502, istasyon 1 (HMI ayarından)
+- [ ] Makine PLC'leri Siemens S7-1200 (1211, 1214). Bildirilen IP'ler: Loesche .27, Kurutma .29, Kuvars 1 .31, Kuvars 2 .33. Feldspat, Kırıcı, Mikronize bekleniyor
+- [ ] HMI'daki KURUTMAENT bağlantısı 192.168.1.51:502, istasyon 247 (Modbus TCP): hangi cihaz olduğu doğrulanacak, makine PLC'sinden farklı görünüyor
+- [ ] Makine PLC'lerindeki çalışma ve proses adresleri
 - [ ] D21000, D1000 ve D2000 alanlarını kimin yazdığı (data exchange, HMI makrosu)
 - [ ] Analizör marka ve modeli, kW register'ı

@@ -8,8 +8,9 @@ public sealed record MappedLiveValue(
     int? MachineId, EnergyMetric? Energy, GasMetric? Gas, string? Unit, int Decimals, bool ConnectionEnabled, LiveValue? Live);
 
 /// <summary>Makinenin kendi PLC'sinden okunan değer.</summary>
+/// <param name="IsMapped">Enerji veya gaz ölçümü olarak zaten gösteriliyor.</param>
 public sealed record MachineTagValue(
-    int MachineId, int TagId, string Name, string Address, TagDataType DataType, string? Unit, int Decimals, bool IsRunningTag, LiveValue? Live);
+    int MachineId, int TagId, string Name, string Address, TagDataType DataType, string? Unit, int Decimals, bool IsRunningTag, bool IsMapped, LiveValue? Live);
 
 /// <summary>Arayüz servislerinin okuduğu veri deposu.</summary>
 public interface IMonitorStore

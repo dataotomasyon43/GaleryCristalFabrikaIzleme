@@ -12,20 +12,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FactoryMonitor.UnitTests;
 
-public class ModbusAddressTests
+public class PlcAddressTests
 {
     [Theory]
-    [InlineData(PlcFamily.DeltaAs, "D21000", ModbusArea.HoldingRegister, 21000)]
-    [InlineData(PlcFamily.DeltaAs, " m16 ", ModbusArea.Coil, 16)]
-    [InlineData(PlcFamily.DeltaAs, "SR391", ModbusArea.HoldingRegister, 0xC000 + 391)]
-    [InlineData(PlcFamily.DeltaAs, "X0.4", ModbusArea.DiscreteInput, 0x6004)]
-    [InlineData(PlcFamily.DeltaDvp, "D500", ModbusArea.HoldingRegister, 0x11F4)]
-    [InlineData(PlcFamily.DeltaDvp, "D4096", ModbusArea.HoldingRegister, 0x9000)]
-    [InlineData(PlcFamily.DeltaDvp, "M100", ModbusArea.Coil, 0x0864)]
-    [InlineData(PlcFamily.DeltaDvp, "X10", ModbusArea.DiscreteInput, 0x0408)]
-    [InlineData(PlcFamily.GenericModbus, "IR7", ModbusArea.InputRegister, 7)]
-    public void Parses(PlcFamily family, string text, ModbusArea area, int offset) =>
-        Assert.Equal(new ModbusAddress(area, offset), ModbusAddress.Parse(family, text));
+    [InlineData(PlcFamily.DeltaAs, "D21000", PlcArea.HoldingRegister, 21000)]
+    [InlineData(PlcFamily.DeltaAs, " m16 ", PlcArea.Coil, 16)]
+    [InlineData(PlcFamily.DeltaAs, "SR391", PlcArea.HoldingRegister, 0xC000 + 391)]
+    [InlineData(PlcFamily.DeltaAs, "X0.4", PlcArea.DiscreteInput, 0x6004)]
+    [InlineData(PlcFamily.DeltaDvp, "D500", PlcArea.HoldingRegister, 0x11F4)]
+    [InlineData(PlcFamily.DeltaDvp, "D4096", PlcArea.HoldingRegister, 0x9000)]
+    [InlineData(PlcFamily.DeltaDvp, "M100", PlcArea.Coil, 0x0864)]
+    [InlineData(PlcFamily.DeltaDvp, "X10", PlcArea.DiscreteInput, 0x0408)]
+    [InlineData(PlcFamily.GenericModbus, "IR7", PlcArea.InputRegister, 7)]
+    public void Parses(PlcFamily family, string text, PlcArea area, int offset) =>
+        Assert.Equal(new PlcAddress(area, offset), PlcAddress.Parse(family, text));
 
     [Theory]
     [InlineData("D30000")]
@@ -36,7 +36,7 @@ public class ModbusAddressTests
     [InlineData("X0.16")]
     [InlineData("")]
     [InlineData(null)]
-    public void Rejects_invalid(string? text) => Assert.False(ModbusAddress.TryParse(PlcFamily.DeltaAs, text, out _));
+    public void Rejects_invalid(string? text) => Assert.False(PlcAddress.TryParse(PlcFamily.DeltaAs, text, out _));
 }
 
 public class RegisterDecoderTests
@@ -76,7 +76,7 @@ public class ReadPlanTests
     public void Nearby_tags_share_a_block_and_distant_ones_do_not()
     {
         var (blocks, _) = ReadPlan.Create(PlcFamily.DeltaAs, [Tag("D1004"), Tag("D1000"), Tag("D2000")]);
-        Assert.Equal([(1000, 6), (2000, 2)], blocks.Select(b => (b.Offset, b.Count)));
+        Assert.Equal([(1000, 6), (2000, 2)], blocks.Select(b => (b.Range.Offset, b.Range.Count)));
         Assert.Equal([0, 4], blocks[0].Tags.Select(t => t.Index));
     }
 
@@ -84,7 +84,7 @@ public class ReadPlanTests
     public void Block_never_exceeds_the_limit()
     {
         var (blocks, _) = ReadPlan.Create(PlcFamily.DeltaAs, Enumerable.Range(0, 200).Select(i => Tag($"D{i * 2}")));
-        Assert.All(blocks, b => Assert.InRange(b.Count, 1, ReadPlan.MaxRegisters));
+        Assert.All(blocks, b => Assert.InRange(b.Range.Count, 1, ReadPlan.MaxRegisters));
         Assert.Equal(200, blocks.Sum(b => b.Tags.Count));
     }
 
@@ -119,8 +119,8 @@ public sealed class ModbusTcpReaderTests : IDisposable
         _server.SetInt32(21000, 1234567);
         _server.Coils[16] = true;
         await using var r = await ConnectAsync();
-        Assert.Equal([0xD687, 0x0012], (await r.ReadRegistersAsync(ModbusArea.HoldingRegister, 21000, 2, Ct)).Select(x => (int)x));
-        var bits = await r.ReadBitsAsync(ModbusArea.Coil, 0, 17, Ct);
+        Assert.Equal([0xD687, 0x0012], (await r.ReadRegistersAsync(PlcArea.HoldingRegister, 21000, 2, Ct)).Select(x => (int)x));
+        var bits = await r.ReadBitsAsync(PlcArea.Coil, 0, 17, Ct);
         Assert.Equal(16, Array.IndexOf(bits, true));
     }
 
@@ -129,8 +129,8 @@ public sealed class ModbusTcpReaderTests : IDisposable
     {
         _server.Rejects = (offset, _) => offset == 5;
         await using var r = await ConnectAsync();
-        await Assert.ThrowsAsync<PlcRequestRejectedException>(() => r.ReadRegistersAsync(ModbusArea.HoldingRegister, 5, 1, Ct));
-        Assert.Single(await r.ReadRegistersAsync(ModbusArea.HoldingRegister, 6, 1, Ct));
+        await Assert.ThrowsAsync<PlcRequestRejectedException>(() => r.ReadRegistersAsync(PlcArea.HoldingRegister, 5, 1, Ct));
+        Assert.Single(await r.ReadRegistersAsync(PlcArea.HoldingRegister, 6, 1, Ct));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class ModbusTcpReaderTests : IDisposable
     {
         _server.Silent = true;
         await using var r = await ConnectAsync(200);
-        await Assert.ThrowsAsync<PlcConnectionException>(() => r.ReadRegistersAsync(ModbusArea.HoldingRegister, 0, 1, Ct));
+        await Assert.ThrowsAsync<PlcConnectionException>(() => r.ReadRegistersAsync(PlcArea.HoldingRegister, 0, 1, Ct));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class ModbusTcpReaderTests : IDisposable
     {
         _server.WrongTransaction = true;
         await using var r = await ConnectAsync();
-        await Assert.ThrowsAsync<PlcConnectionException>(() => r.ReadRegistersAsync(ModbusArea.HoldingRegister, 0, 1, Ct));
+        await Assert.ThrowsAsync<PlcConnectionException>(() => r.ReadRegistersAsync(PlcArea.HoldingRegister, 0, 1, Ct));
     }
 
     [Fact]
@@ -236,6 +236,21 @@ public sealed class PlcPollerTests
         Assert.Equal((DataQuality.Good, 42d), (store.Live[1].Quality, store.Live[1].Value!.Value));
         Assert.Equal(DataQuality.Bad, store.Live[2].Quality);
         Assert.False(store.Disconnected);
+    }
+
+    [Fact]
+    public async Task One_bad_address_does_not_spoil_its_neighbours()
+    {
+        var store = new MemoryStore();
+        using var server = new FakeModbusServer { Rejects = (offset, count) => offset <= 1002 && offset + count > 1002 };
+        server.SetInt32(1000, 42);
+        server.SetInt32(1004, 43);
+        var (run, stop) = Start(server.Port, store, Tag(1, "D1000", PollingGroup.Energy), Tag(2, "D1002", PollingGroup.Energy), Tag(3, "D1004", PollingGroup.Energy));
+        await Until(() => store.Live.Count == 3);
+        await stop.CancelAsync();
+        await run;
+        Assert.Equal([42d, null, 43d], new[] { 1, 2, 3 }.Select(i => store.Live[i].Value));
+        Assert.Equal([CommunicationEventType.ReadError, CommunicationEventType.Connected], store.Events);
     }
 
     [Fact]

@@ -38,9 +38,15 @@ public sealed class ConfigurationSeeder(ILogger<ConfigurationSeeder> logger)
         var connection = new PlcConnection
         {
             Name = c.Name, Role = ConnectionRole.Energy, Family = c.Family, Protocol = c.Protocol,
-            Port = c.Port, UnitId = c.UnitId, IsEnabled = false, // IP sahadan girilecek
+            IpAddress = c.IpAddress, Port = c.Port, UnitId = c.UnitId, IsEnabled = false, // sahada açılır
         };
         db.PlcConnections.Add(connection);
+        // Örnek makine PLC'si; diğerleri ekrandan eklenir.
+        db.PlcConnections.AddRange(config.MachineConnections.Select(m => new PlcConnection
+        {
+            Name = m.Name, Role = ConnectionRole.Machine, Machine = machines[m.Machine!], Family = m.Family, Protocol = m.Protocol,
+            IpAddress = m.IpAddress, Port = m.Port, UnitId = m.UnitId, IsEnabled = false,
+        }));
 
         foreach (var t in config.Tags)
         {
@@ -70,11 +76,13 @@ public sealed class ConfigurationSeeder(ILogger<ConfigurationSeeder> logger)
 
 public enum SeedKind { Energy, Gas }
 
-public sealed record SeedConfig(IReadOnlyList<SeedMachine> Machines, SeedConnection EnergyConnection, IReadOnlyList<SeedTag> Tags);
+public sealed record SeedConfig(IReadOnlyList<SeedMachine> Machines, SeedConnection EnergyConnection,
+    IReadOnlyList<SeedConnection> MachineConnections, IReadOnlyList<SeedTag> Tags);
 
 public sealed record SeedMachine(string Name, string Code, string Icon, int SortOrder, bool HasGasMeter);
 
-public sealed record SeedConnection(string Name, PlcFamily Family, PlcProtocol Protocol, int Port, byte UnitId);
+public sealed record SeedConnection(string Name, PlcFamily Family, PlcProtocol Protocol, int Port, byte UnitId,
+    string? IpAddress = null, string? Machine = null);
 
 public sealed record SeedTag(
     string? Machine, SeedKind Kind, string Metric, string Address, TagDataType DataType, double Scale,

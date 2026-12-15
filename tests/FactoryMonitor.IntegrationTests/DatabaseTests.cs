@@ -85,7 +85,7 @@ public sealed class DatabaseTests : IDisposable
         await _manager.InitializeAsync(Ct);
         await using var db = _factory.CreateDbContext();
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            db.PlcConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsEnabled, true), Ct));
+            db.PlcConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsEnabled, true).SetProperty(c => c.IpAddress, (string?)null), Ct));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class DatabaseTests : IDisposable
         }
 
         await store.ClearSimulatedAsync(Ct);
-        var connection = (await new ConfigurationStore(_factory).GetConnectionsAsync(Ct)).Single();
+        var connection = (await new ConfigurationStore(_factory).GetConnectionsAsync(Ct)).Single(c => c.Role == ConnectionRole.Energy);
         await store.MarkDisconnectedAsync(connection.Id, Ct);
         await store.AddEventAsync(connection.Id, CommunicationEventType.Disconnected, "test", Ct);
         await using (var db = _factory.CreateDbContext())

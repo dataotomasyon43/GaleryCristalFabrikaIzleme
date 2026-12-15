@@ -8,7 +8,9 @@ using FluentValidation;
 
 namespace FactoryMonitor.Application.Services;
 
-public sealed record MappingInput(MetricInfo Metric, string? Address);
+/// <param name="SourceId">Okunacak bağlantı; boşsa merkezi enerji PLC'si. Tip, ölçek ve word sırası boşsa o PLC'nin biçimi kullanılır.</param>
+public sealed record MappingInput(MetricInfo Metric, string? Address, int? SourceId = null,
+    TagDataType? DataType = null, double? Scale = null, WordOrder WordOrder = WordOrder.LowWordFirst);
 
 /// <summary>Tanım kuralları. Kaydetme işlemleri hata varsa kullanıcıya gösterilecek metni, yoksa null döndürür.</summary>
 public sealed class ConfigurationService(
@@ -46,6 +48,7 @@ public sealed class ConfigurationService(
 
     public async Task<string?> SaveConnectionAsync(PlcConnection connection, CancellationToken ct = default)
     {
+        connection.Protocol = connection.Family.Protocol();
         if (Error(connections, connection) is { } error) return error;
         if ((await store.GetConnectionsAsync(ct)).Any(c => c.Id != connection.Id && Same(c.Name, connection.Name)))
             return $"\"{connection.Name}\" adında bir bağlantı zaten var.";
@@ -58,6 +61,7 @@ public sealed class ConfigurationService(
         tag.Address = tag.Address.Trim().ToUpperInvariant();
         var owner = (await store.GetConnectionsAsync(ct)).FirstOrDefault(c => c.Id == tag.ConnectionId);
         if (owner is null) return "Tag için bir PLC seçin.";
+        FixByteOrder(tag, owner.Family);
         tag.Connection = owner;
         var error = Error(tags, tag);
         tag.Connection = null;
@@ -71,24 +75,35 @@ public sealed class ConfigurationService(
     /// <param name="machine">Null ise fabrika toplamı.</param>
     public async Task<string?> SaveMappingsAsync(Machine? machine, bool gas, IReadOnlyList<MappingInput> inputs, CancellationToken ct = default)
     {
-        var source = (await store.GetConnectionsAsync(ct)).FirstOrDefault(c => c.Role == ConnectionRole.Energy);
-        if (source is null) return "Merkezi enerji PLC'si tanımlı değil.";
-
+        var sources = await store.GetConnectionsAsync(ct);
         var changes = new List<MappingChange>();
-        foreach (var (metric, text) in inputs)
+        foreach (var (metric, text, sourceId, type, scale, order) in inputs)
         {
+            var source = sources.FirstOrDefault(c => sourceId is { } id ? c.Id == id : c.Role == ConnectionRole.Energy);
+            if (source is null) return $"{metric.Label}: verinin okunacağı PLC'yi seçin.";
             var address = string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant();
+            var tag = metric.CreateTag(source.Id, machine?.Code ?? "FABRIKA", address ?? "");
+            (tag.DataType, tag.Scale, tag.WordOrder) = (type ?? tag.DataType, scale ?? tag.Scale, order);
+            FixByteOrder(tag, source.Family);
             if (address is not null)
             {
-                if (!ModbusAddress.TryParse(source.Family, address, out var parsed)) return $"{metric.Label}: \"{address}\" geçerli bir adres değil.";
-                if (parsed.IsBit != (metric.DataType == TagDataType.Bool))
-                    return metric.DataType == TagDataType.Bool ? $"{metric.Label}: M0 gibi bir bit adresi girin." : $"{metric.Label}: D21000 gibi bir register adresi girin.";
-                if (changes.FirstOrDefault(c => c.Address == address) is not null) return $"{address} adresi iki ölçümde birden kullanılmış.";
+                if (!PlcAddress.TryParse(source.Family, address, out var parsed)) return $"{metric.Label}: \"{address}\" bu PLC için geçerli bir adres değil.";
+                if (metric.DataType == TagDataType.Bool && !parsed.IsBit) return $"{metric.Label}: M0 gibi bir bit adresi girin.";
+                if (metric.DataType != TagDataType.Bool && parsed.IsBit) return $"{metric.Label}: bit değil, register adresi girin.";
+                if (parsed.TypeError(tag.DataType) is { } error) return $"{metric.Label}: {error}";
+                if (tag.Scale == 0 || !double.IsFinite(tag.Scale)) return $"{metric.Label}: ölçek sıfır olamaz.";
+                if (changes.Any(c => c.Address == address && c.Template.ConnectionId == source.Id)) return $"{address} adresi iki ölçümde birden kullanılmış.";
             }
-            changes.Add(new MappingChange(metric.Energy, metric.Gas, address, metric.CreateTag(source.Id, machine?.Code ?? "FABRIKA", address ?? "")));
+            changes.Add(new MappingChange(metric.Energy, metric.Gas, address, tag));
         }
         await store.SaveMappingsAsync(machine?.Id, gas, changes, ct);
         return null;
+    }
+
+    /// <summary>Siemens'te bayt ve word sırası bellidir, kullanıcıya sorulmaz.</summary>
+    private static void FixByteOrder(PlcTag tag, PlcFamily family)
+    {
+        if (family == PlcFamily.SiemensS7) (tag.WordOrder, tag.ByteOrder) = (WordOrder.HighWordFirst, ByteOrder.BigEndian);
     }
 
     /// <summary>"Değirmen 2" adından "DEGIRMEN_2" kodunu üretir.</summary>

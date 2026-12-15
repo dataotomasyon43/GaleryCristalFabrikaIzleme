@@ -75,12 +75,18 @@ Ayar değişiklikleri 5 saniye içinde, servis yeniden başlatılmadan uygulanı
 doğrulanır ve normal kullanıcının yazamadığı program klasöründe tutulur. Arayüz ile servis veri klasöründeki `update`
 dosyalarıyla haberleşir; oradan adres veya dosya yolu okunmaz.
 
-**Enerji eşleştirmesi adresle yapılır.** Kullanıcı ölçümün yanına adresi yazar; tag, `MetricCatalog`'daki ölçek ve birimle
-kendiliğinden oluşur. Kaldırılan ölçümün tag'i silinmez, yalnızca okunmaz.
+**Enerji eşleştirmesi adresle yapılır.** Kullanıcı her ölçüm için PLC, adres, veri tipi ve ölçek seçer; tag kendiliğinden oluşur.
+Kaynak PLC değişse de aynı tag kullanılır, geçmiş kopmaz. Kaldırılan ölçümün tag'i silinmez, yalnızca okunmaz.
 
 **Makinenin kendi çalışma biti önceliklidir** (`machine_tag_mappings`). Tanımlı değilse veya okunamıyorsa akımdan türetilen bit kullanılır.
 
 **Geçmişi olan tag ve PLC silinemez**, okunması kapatılır.
+
+**Siemens S7** kendi sürücüsüyle okunur (`S7Reader`, yalnızca Read Var). Snap7 sunucusuyla karşılaştırılarak denendi, gerçek CPU'da denenmedi.
+
+**Reddedilen blok bölünür.** PLC bir blok isteğini reddederse tag'ler tek tek okunur; yalnızca hatalı adres "okunamadı" olur.
+
+**Ayar değişince yalnızca ilgili PLC'nin** okuması yeniden başlar.
 
 ## Tema
 

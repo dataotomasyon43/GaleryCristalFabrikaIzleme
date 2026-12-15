@@ -23,7 +23,8 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial string Address { get; set; } = "";
     [ObservableProperty] public partial string Description { get; set; } = "";
-    [ObservableProperty] public partial Option<TagDataType> DataType { get; set; } = TypeOptions[0];
+    [ObservableProperty] public partial Option<TagDataType>? DataType { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<Option<TagDataType>> Types { get; set; } = [];
     [ObservableProperty] public partial Option<WordOrder> WordOrder { get; set; } = OrderOptions[0];
     [ObservableProperty] public partial string Scale { get; set; } = "1";
     [ObservableProperty] public partial string Offset { get; set; } = "0";
@@ -33,12 +34,6 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
     [ObservableProperty] public partial bool IsActive { get; set; } = true;
     [ObservableProperty] public partial bool IsVerified { get; set; }
 
-    private static readonly Option<TagDataType>[] TypeOptions =
-    [
-        new("Bool (bit)", TagDataType.Bool), new("16 bit işaretli", TagDataType.Int16), new("16 bit işaretsiz", TagDataType.UInt16),
-        new("32 bit işaretli", TagDataType.Int32), new("32 bit işaretsiz", TagDataType.UInt32), new("32 bit float", TagDataType.Float32),
-        new("64 bit işaretli", TagDataType.Int64), new("64 bit float", TagDataType.Float64),
-    ];
     private static readonly Option<WordOrder>[] OrderOptions =
         [new("Düşük word önce", Core.Enums.WordOrder.LowWordFirst), new("Yüksek word önce", Core.Enums.WordOrder.HighWordFirst)];
     private static readonly Option<PollingGroup>[] GroupOptions =
@@ -46,13 +41,20 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
         new("Durum (1 sn)", PollingGroup.FastDigital), new("Analog (2 sn)", PollingGroup.Analog), new("Enerji (3 sn)", PollingGroup.Energy),
         new("Gaz (5 sn)", PollingGroup.Gas), new("Yavaş (10 sn)", PollingGroup.Slow),
     ];
-    public IReadOnlyList<Option<TagDataType>> Types => TypeOptions;
     public IReadOnlyList<Option<WordOrder>> Orders => OrderOptions;
     public IReadOnlyList<Option<PollingGroup>> Groups => GroupOptions;
 
+    private PlcFamily Family => Connection?.Family ?? PlcFamily.SiemensS7;
+    public bool ShowWordOrder => Family != PlcFamily.SiemensS7;
+    public string AddressHint => TagOptions.Hint(Family);
+
+    /// <summary>Makine ekranından gelindiğinde açılacak PLC.</summary>
+    public int? RequestedConnection { get; set; }
+
     public override Task ActivateAsync() => GuardAsync(async () =>
     {
-        var connection = Connection?.Id;
+        var connection = RequestedConnection ?? Connection?.Id;
+        RequestedConnection = null;
         Connections = await Task.Run(() => service.Store.GetConnectionsAsync());
         Connection = Connections.FirstOrDefault(c => c.Id == connection) ?? Connections.FirstOrDefault();
         await ReloadAsync(Selected?.Id);
@@ -60,7 +62,14 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
 
     partial void OnConnectionChanged(PlcConnection? value)
     {
+        OnPropertyChanged(nameof(ShowWordOrder));
+        OnPropertyChanged(nameof(AddressHint));
         if (value is not null) _ = GuardAsync(() => ReloadAsync(null));
+    }
+
+    partial void OnAddressChanged(string value)
+    {
+        if (DataType is { } type) DataType = Types.First(o => o.Value == TagOptions.Suggest(Family, value, type.Value));
     }
 
     partial void OnFilterChanged(string value)
@@ -92,9 +101,11 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
 
     private void Load(PlcTag t)
     {
+        DataType = null;
         (Name, Address, Description, Unit) = (t.Name, t.Address, t.Description ?? "", t.Unit ?? "");
         (Scale, Offset, Decimals) = (Format(t.Scale), Format(t.Offset), t.Decimals.ToString());
-        DataType = TypeOptions.First(o => o.Value == t.DataType);
+        Types = TagOptions.Types(Family);
+        DataType = Types.FirstOrDefault(o => o.Value == t.DataType) ?? Types[0];
         WordOrder = OrderOptions.First(o => o.Value == t.WordOrder);
         Group = GroupOptions.First(o => o.Value == t.PollingGroup);
         (IsActive, IsVerified, IsConfirmingDelete) = (t.IsActive, t.Verification == TagVerification.VerifiedOnSite, false);
@@ -150,6 +161,8 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
         Show("Okunuyor…");
         var (result, error) = await remote.TestAsync(c, t.Address, t.RegisterCount);
         if (result is null) { Show(error, true); return; }
+        if (!ShowWordOrder) t.WordOrder = Core.Enums.WordOrder.HighWordFirst;
+        if (PlcAddress.TryParse(c.Family, t.Address, out var a) && a.TypeError(t.DataType) is { } typeError) { Show(typeError, true); return; }
         var value = RegisterDecoder.Decode([.. result.Registers], t);
         Show(t.DataType == TagDataType.Bool
             ? $"Okunan: {(value != 0 ? "1 (açık)" : "0 (kapalı)")}"
@@ -159,17 +172,18 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
     private PlcTag? Draft()
     {
         if (Connection is not { } c) { Show("Önce bir PLC ekleyin.", true); return null; }
+        if (DataType is not { } type) { Show("Veri tipini seçin.", true); return null; }
         if (!TryNumber(Scale, out var scale)) { Show("Ölçek sayı olmalıdır, örneğin 0,1.", true); return null; }
         if (!TryNumber(Offset, out var offset)) { Show("Offset sayı olmalıdır.", true); return null; }
         if (!int.TryParse(Decimals, out var decimals)) { Show("Ondalık basamak 0 ile 6 arasında olmalıdır.", true); return null; }
         var old = Selected;
         var sameSource = old is not null && old.Address.Equals(Address.Trim(), StringComparison.OrdinalIgnoreCase)
-            && old.DataType == DataType.Value && old.WordOrder == WordOrder.Value && old.Scale == scale && old.Offset == offset;
+            && old.DataType == type.Value && (old.WordOrder == WordOrder.Value || !ShowWordOrder) && old.Scale == scale && old.Offset == offset;
         return new PlcTag
         {
             Id = old?.Id ?? 0, ConnectionId = c.Id, Name = Name.Trim(), Address = Address.Trim(),
             Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(), Unit = string.IsNullOrWhiteSpace(Unit) ? null : Unit.Trim(),
-            DataType = DataType.Value, WordOrder = WordOrder.Value, ByteOrder = old?.ByteOrder ?? ByteOrder.BigEndian, Scale = scale, Offset = offset,
+            DataType = type.Value, WordOrder = WordOrder.Value, ByteOrder = old?.ByteOrder ?? ByteOrder.BigEndian, Scale = scale, Offset = offset,
             Decimals = decimals, PollingGroup = Group.Value, IsActive = IsActive,
             Verification = IsVerified ? TagVerification.VerifiedOnSite
                 : sameSource && old!.Verification == TagVerification.FromProjectFiles ? TagVerification.FromProjectFiles : TagVerification.Unverified,

@@ -8,7 +8,10 @@
   { "name": "Kırıcı", "code": "KIRICI", "icon": "Hammer", "sortOrder": 6, "hasGasMeter": false },
   { "name": "Mikronize", "code": "MIKRONIZE", "icon": "Sparkles", "sortOrder": 7, "hasGasMeter": false }
  ],
- "energyConnection": { "name": "Merkezi Enerji PLC", "family": "DeltaAs", "protocol": "ModbusTcp", "port": 502, "unitId": 1 },
+ "energyConnection": { "name": "Merkezi Enerji PLC", "family": "DeltaAs", "protocol": "ModbusTcp", "ipAddress": "192.168.1.25", "port": 502, "unitId": 1 },
+ "machineConnections": [
+  { "name": "Loesche PLC", "machine": "LOESCHE", "family": "SiemensS7", "protocol": "S7", "ipAddress": "192.168.1.27", "port": 102, "unitId": 1 }
+ ],
  "tags": [
   { "machine": "FELDSPAT", "kind": "Energy", "metric": "RunningByCurrent", "address": "M0", "dataType": "Bool", "scale": 1, "unit": "", "decimals": 0, "group": "FastDigital", "note": "Ortalama akım > akım ofseti, 10 sn gecikmeli" },
   { "machine": "FELDSPAT", "kind": "Energy", "metric": "CurrentL1", "address": "D1000", "dataType": "Int32", "scale": 0.1, "unit": "A", "decimals": 1, "group": "Energy" },

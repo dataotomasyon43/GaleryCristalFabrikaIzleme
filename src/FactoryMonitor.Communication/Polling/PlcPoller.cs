@@ -1,4 +1,3 @@
-using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
@@ -24,7 +23,7 @@ public sealed class PlcPoller(
     private sealed class Group(TimeSpan interval, IReadOnlyList<ReadBlock> blocks)
     {
         public TimeSpan Interval { get; } = interval;
-        public IReadOnlyList<ReadBlock> Blocks { get; } = blocks;
+        public IReadOnlyList<ReadBlock> Blocks { get; set; } = blocks;
         public DateTime NextUtc { get; set; } = DateTime.MinValue;
     }
 
@@ -50,7 +49,7 @@ public sealed class PlcPoller(
         {
             try
             {
-                await using var reader = await factory.ConnectAsync(connection.Protocol, endpoint, ct);
+                await using var reader = await factory.ConnectAsync(connection.Family.Protocol(), endpoint, ct);
                 foreach (var g in groups) g.NextUtc = DateTime.MinValue;
                 while (true)
                 {
@@ -78,33 +77,38 @@ public sealed class PlcPoller(
     private async Task PollAsync(IPlcReader reader, Group group, CancellationToken ct)
     {
         var values = new List<LiveValue>();
-        foreach (var block in group.Blocks)
+        var blocks = new List<ReadBlock>();
+        var rejected = new List<string>();
+        var queue = new Queue<ReadBlock>(group.Blocks);
+        while (queue.TryDequeue(out var block))
         {
+            var first = block.Tags[0].Tag;
             try
             {
-                if (block.Area is ModbusArea.Coil or ModbusArea.DiscreteInput)
-                {
-                    var bits = await reader.ReadBitsAsync(block.Area, block.Offset, block.Count, ct);
-                    values.AddRange(block.Tags.Select(t => Good(t.Tag, bits[t.Index] ? 1 : 0)));
-                }
-                else
-                {
-                    var words = await reader.ReadRegistersAsync(block.Area, block.Offset, block.Count, ct);
-                    values.AddRange(block.Tags.Select(t => Good(t.Tag, RegisterDecoder.Decode(words.AsSpan(t.Index, t.Count), t.Tag))));
-                }
+                var data = await reader.ReadAsync(block.Range, ct);
+                values.AddRange(block.Tags.Select(t => Good(t.Tag, t.Decode(data))));
+                _rejected.Remove(first.Id);
             }
             catch (PlcRequestRejectedException ex)
             {
-                values.AddRange(block.Tags.Select(t => Bad(t.Tag)));
-                if (_rejected.Add(block.Tags[0].Tag.Id))
+                // Tek hatalı adres, aynı istekteki diğer tag'leri okunamaz yapmasın.
+                if (block.Tags.Count > 1)
                 {
-                    var detail = $"{block.Tags[0].Tag.Address} - {block.Tags[^1].Tag.Address}: {ex.Message}";
-                    logger.LogWarning("{Plc}: {Detail}", connection.Name, detail);
-                    await StoreAsync(t => store.AddEventAsync(connection.Id, CommunicationEventType.ReadError, detail, t), ct);
+                    foreach (var single in block.Split()) queue.Enqueue(single);
+                    continue;
                 }
-                continue;
+                values.Add(Bad(first));
+                if (_rejected.Add(first.Id)) rejected.Add($"{first.Address}: {ex.Message}");
             }
-            _rejected.Remove(block.Tags[0].Tag.Id);
+            blocks.Add(block);
+        }
+        group.Blocks = blocks;
+
+        if (rejected.Count > 0)
+        {
+            var detail = rejected[0] + (rejected.Count > 1 ? $" (ve {rejected.Count - 1} adres daha)" : "");
+            logger.LogWarning("{Plc}: {Detail}", connection.Name, detail);
+            await StoreAsync(t => store.AddEventAsync(connection.Id, CommunicationEventType.ReadError, detail, t), ct);
         }
 
         // "Bağlandı" ancak PLC gerçekten yanıt verdikten sonra yazılır.

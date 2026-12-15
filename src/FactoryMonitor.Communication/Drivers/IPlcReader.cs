@@ -6,8 +6,8 @@ namespace FactoryMonitor.Communication.Drivers;
 /// <summary>Bilinçli olarak yalnızca okuma içerir. PLC'ye yazma ayrı, yetkilendirilmiş bir özellik olacaktır.</summary>
 public interface IPlcReader : IAsyncDisposable
 {
-    Task<ushort[]> ReadRegistersAsync(ModbusArea area, int offset, int count, CancellationToken ct);
-    Task<bool[]> ReadBitsAsync(ModbusArea area, int offset, int count, CancellationToken ct);
+    /// <summary>Register, bit (0/1) veya S7'de bayt dizisi döndürür.</summary>
+    Task<ushort[]> ReadAsync(PlcRange range, CancellationToken ct);
 }
 
 public sealed record PlcEndpoint(string IpAddress, int Port, byte UnitId, int TimeoutMs);

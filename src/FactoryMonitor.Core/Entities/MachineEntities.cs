@@ -35,12 +35,15 @@ public class PlcConnection
     /// <summary>Sahadan doğrulanana kadar boş kalır; boşken bağlantı etkinleştirilemez.</summary>
     public string? IpAddress { get; set; }
     public int Port { get; set; } = 502;
+    /// <summary>Modbus'ta istasyon numarası, Siemens'te slot.</summary>
     public byte UnitId { get; set; } = 1;
     public int TimeoutMs { get; set; } = 1500;
     public int ReconnectDelayMs { get; set; } = 5000;
     public bool IsEnabled { get; set; }
 
     public List<PlcTag> Tags { get; } = [];
+
+    public string Endpoint => IpAddress is null ? "IP girilmedi" : $"{IpAddress}:{Port}";
 }
 
 public class PlcTag
@@ -50,7 +53,7 @@ public class PlcTag
     public PlcConnection? Connection { get; set; }
     public required string Name { get; set; }
     public string? Description { get; set; }
-    /// <summary>PLC cihaz adresi: D21000, M0, X0.1 ...</summary>
+    /// <summary>PLC cihaz adresi: D21000, M0, DB10.DBD4 ...</summary>
     public required string Address { get; set; }
     public TagDataType DataType { get; set; }
     public WordOrder WordOrder { get; set; } = WordOrder.LowWordFirst;

@@ -42,10 +42,10 @@ public sealed class PlcTagValidator : AbstractValidator<PlcTag>
         RuleFor(x => x).Custom((tag, context) =>
         {
             if (tag.Connection is not { } c || string.IsNullOrWhiteSpace(tag.Address)) return;
-            if (!ModbusAddress.TryParse(c.Family, tag.Address, out var address))
+            if (!PlcAddress.TryParse(c.Family, tag.Address, out var address))
                 context.AddFailure("Address", $"\"{tag.Address}\" bu PLC için geçerli bir adres değil.");
-            else if (address.IsBit && tag.DataType != TagDataType.Bool)
-                context.AddFailure("DataType", "Bit adresinin veri tipi Bool olmalıdır.");
+            else if (address.TypeError(tag.DataType) is { } error)
+                context.AddFailure("DataType", error);
         });
         RuleFor(x => x.Offset).Must(double.IsFinite).WithName("Offset");
         RuleFor(x => x.Scale).NotEqual(0).Must(double.IsFinite).WithName("Ölçek");

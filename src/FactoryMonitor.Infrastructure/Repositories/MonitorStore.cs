@@ -50,7 +50,8 @@ public sealed class MonitorStore(IDbContextFactory<MonitorDbContext> factory) : 
             from l in live.DefaultIfEmpty()
             orderby t.Id
             select new MachineTagValue(t.Connection!.MachineId!.Value, t.Id, t.Name, t.Address, t.DataType, t.Unit, t.Decimals,
-                db.MachineTagMappings.Any(m => m.TagId == t.Id && m.Role == MachineTagRole.Running), l))
+                db.MachineTagMappings.Any(m => m.TagId == t.Id && m.Role == MachineTagRole.Running),
+                db.EnergyTagMappings.Any(m => m.TagId == t.Id) || db.GasTagMappings.Any(m => m.TagId == t.Id), l))
             .ToListAsync(ct);
     }
 

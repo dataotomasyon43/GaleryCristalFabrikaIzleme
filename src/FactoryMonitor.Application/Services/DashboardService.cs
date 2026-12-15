@@ -51,7 +51,7 @@ public sealed class DashboardService(IMonitorStore store, TimeProvider time) : I
         return new MachineSnapshot(machine, state,
             machine.HasMachineConnection ? LinkQuality(readings.Select(r => r.Reading)) : DataQuality.NotConfigured,
             LinkQuality(energy.Values), energy, gas,
-            [.. readings.Select(r => new ProcessValue(r.Tag.Name, r.Tag.DataType == TagDataType.Bool, r.Reading))]);
+            [.. readings.Where(r => !r.Tag.IsMapped).Select(r => new ProcessValue(r.Tag.Name, r.Tag.DataType == TagDataType.Bool, r.Reading))]);
     }
 
     /// <summary>Tek iyi okuma hattın çalıştığını gösterir; yoksa en bilgilendirici durum seçilir.</summary>

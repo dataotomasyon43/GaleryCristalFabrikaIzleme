@@ -20,10 +20,26 @@ Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 ## Yeni makine ekleme
 
 1. **Ayarlar > Makine yönetimi > Makine ekle**: ad ve simge
-2. **PLC bağlantıları > Makine PLC'si ekle**: makine, PLC modeli, IP. "Oku" ile deneyin
-3. **Tag yönetimi**: o PLC'yi seçip okunacak adresleri ekleyin
-4. **Enerji kaynakları** ve **Gaz sayaçları**: merkezi PLC'deki adresleri yazın
+2. Aynı sayfada **PLC ekle**: PLC modeli, IP, port. "Oku" ile deneyin
+3. PLC satırındaki **Adresler**: okunacak adresleri ekleyin
+4. **Enerji kaynakları** ve **Gaz sayaçları**: her ölçümün PLC'sini, adresini, veri tipini ve ölçeğini seçin
 5. Makinenin kendi çalışma biti varsa **Makine yönetimi > Çalışıyor bilgisi** alanından seçin
+
+## Desteklenen PLC'ler
+
+| Model | Haberleşme | Adres örneği |
+|---|---|---|
+| Siemens S7-1200, 1500, 300 | S7, port 102 | DB10.DBD4, DB10.DBX0.0, MW20, I0.0 |
+| Delta AS | Modbus TCP, port 502 | D21000, M0, X0.4 |
+| Delta DVP | Modbus TCP, port 502 | D500, M100, X10 |
+| Diğer Modbus TCP cihazları (enerji analizörü vb.) | Modbus TCP | HR100, IR100, C10, DI10 |
+
+Siemens S7-1200/1500 için TIA Portal'da iki ayar gerekir:
+
+- CPU özellikleri > Protection & Security > Connection mechanisms > **Permit access with PUT/GET communication** açık
+- Okunacak DB'nin özelliklerinde **Optimized block access** kapalı (M, I, Q adresleri için gerekmez)
+
+Bu ayarlar PLC'ye yeniden yükleme ister; DB ayarı değişince o DB'nin anlık değerleri başlangıç değerine dönebilir.
 
 Ayarlar bölümü şifreyle açılır ve **Ayarlar > Ayar şifresi** ekranından değiştirilir.
 

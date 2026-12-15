@@ -143,6 +143,33 @@ public sealed class ConfigurationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Measurement_can_come_from_the_machines_own_siemens_plc()
+    {
+        var (m, _) = await AddMachineAsync();
+        var plc = new PlcConnection { Name = "S7", Role = ConnectionRole.Machine, MachineId = m.Id, Family = PlcFamily.SiemensS7, Port = 102, IpAddress = "10.0.0.8" };
+        Assert.Null(await _service.SaveConnectionAsync(plc, Ct));
+        Assert.Equal(PlcProtocol.S7, plc.Protocol);
+        var (power, total) = (MetricCatalog.Energy.Single(x => x.Energy == EnergyMetric.ActivePower), MetricCatalog.Energy.Single(x => x.Energy == EnergyMetric.Total));
+        Assert.Null(await _service.SaveMappingsAsync(m, false, [new(power, "D500"), new(total, "D21036")], Ct));
+        var before = (await _store.GetEnergyMappingsAsync(m.Id, Ct)).Single(x => x.Metric == EnergyMetric.ActivePower).Tag!;
+
+        Assert.Contains("32 bit", await _service.SaveMappingsAsync(m, false, [new(power, "DB10.DBW4", plc.Id, TagDataType.Float32, 1)], Ct));
+        Assert.Null(await _service.SaveMappingsAsync(m, false, [new(power, "db10.dbd4", plc.Id, TagDataType.Float32, 1), new(total, "D21036")], Ct));
+        var rows = await _store.GetEnergyMappingsAsync(m.Id, Ct);
+        var after = rows.Single(x => x.Metric == EnergyMetric.ActivePower).Tag!;
+        Assert.Equal((before.Id, plc.Id, "DB10.DBD4", TagDataType.Float32, 1d, WordOrder.HighWordFirst),
+            (after.Id, after.ConnectionId, after.Address, after.DataType, after.Scale, after.WordOrder));
+        Assert.Equal(before.ConnectionId, rows.Single(x => x.Metric == EnergyMetric.Total).Tag!.ConnectionId);
+    }
+
+    [Fact]
+    public async Task Example_machine_plc_is_present_but_not_read()
+    {
+        var plc = Assert.Single(await _store.GetConnectionsAsync(Ct), c => c.Role == ConnectionRole.Machine);
+        Assert.Equal((PlcFamily.SiemensS7, 102, false, "LOESCHE"), (plc.Family, plc.Port, plc.IsEnabled, plc.Machine!.Code));
+    }
+
+    [Fact]
     public async Task Delete_is_allowed_only_without_history()
     {
         var (m, c) = await AddMachineAsync();
@@ -166,7 +193,7 @@ public sealed class ConfigurationTests : IAsyncLifetime
         await using (var db = _factory.CreateDbContext()) await db.TagSamples.ExecuteDeleteAsync(Ct);
         await new CollectorStore(_factory).AddEventAsync(c.Id, CommunicationEventType.Connected, null, Ct);
         Assert.True(await _store.DeleteConnectionAsync(c.Id, Ct));
-        Assert.Single(await _store.GetConnectionsAsync(Ct));
+        Assert.DoesNotContain(await _store.GetConnectionsAsync(Ct), x => x.Id == c.Id);
         Assert.Equal(181, (await _store.GetTagsAsync(Ct)).Count);
     }
 }
