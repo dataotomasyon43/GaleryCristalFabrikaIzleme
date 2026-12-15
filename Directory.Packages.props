@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- .NET 10 LTS ile uyumlu 10.x serisinde kalınır; 11.x paketleri .NET 11 ister -->
+    <Ms>10.0.16</Ms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Ms)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="$(Ms)" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

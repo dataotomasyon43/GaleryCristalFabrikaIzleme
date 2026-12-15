@@ -1,0 +1,59 @@
+<UserControl x:Class="FactoryMonitor.App.Views.PlcSettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+  <StackPanel Orientation="Horizontal" Margin="32,24">
+    <StackPanel Width="440">
+      <TextBlock Text="Merkezi enerji PLC'si" Style="{StaticResource SubtitleText}" />
+      <TextBlock Text="Delta AS, Modbus TCP, yalnızca okuma. Makine PLC'leri Faz 3'te eklenecek." Style="{StaticResource FieldHint}" Margin="0,5,0,18" />
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="IP adresi" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding IpAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IP adresi" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Port" />
+        </StackPanel>
+      </Grid>
+      <Grid Margin="0,14,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Unit ID" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding UnitId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unit ID" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Timeout (ms)" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Timeout" />
+        </StackPanel>
+      </Grid>
+      <CheckBox Content="Bu PLC'den veri oku" IsChecked="{Binding IsEnabled}" Margin="0,20,0,0" />
+      <CheckBox Content="Simülasyon modu" IsChecked="{Binding IsSimulation}" Margin="0,12,0,0" />
+      <TextBlock Text="Açıkken PLC okunmaz, uydurma değerler gösterilir ve ekranda uyarı durur." Style="{StaticResource FieldHint}" />
+      <Button Content="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left" Margin="0,22,0,0" />
+      <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,16,0,0" />
+    </StackPanel>
+    <StackPanel Width="440" Margin="56,0,0,0">
+      <TextBlock Text="Bağlantı testi" Style="{StaticResource SubtitleText}" />
+      <TextBlock Text="Soldaki bilgilerle tek bir adresi okur. Kaydetmek gerekmez." Style="{StaticResource FieldHint}" Margin="0,5,0,18" />
+      <TextBlock Text="Adres" Style="{StaticResource FieldLabel}" />
+      <StackPanel Orientation="Horizontal">
+        <TextBox Width="160" Text="{Binding TestAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Test adresi" />
+        <Button Content="Oku" Command="{Binding TestCommand}" Margin="10,0,0,0" />
+      </StackPanel>
+      <TextBlock Text="{Binding TestMessage}" Tag="{Binding IsTestError}" Style="{StaticResource FormMessage}" Margin="0,16,0,10" />
+      <ItemsControl ItemsSource="{Binding Interpretations}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontFamily="{StaticResource NumericFont}" FontSize="16" />
+                <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+  </ScrollViewer>
+</UserControl>

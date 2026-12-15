@@ -1,0 +1,54 @@
+<UserControl x:Class="FactoryMonitor.App.Views.BrandingSettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:v="clr-namespace:FactoryMonitor.App.Views">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+  <StackPanel Orientation="Horizontal" Margin="32,24">
+    <StackPanel Width="480">
+      <TextBlock Text="Marka ve görünüm" Style="{StaticResource SubtitleText}" Margin="0,0,0,18" />
+      <TextBlock Text="Program adı" Style="{StaticResource FieldLabel}" />
+      <TextBox Text="{Binding ProgramName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Program adı" />
+      <TextBlock Text="Menüde ve pencere başlığında görünür." Style="{StaticResource FieldHint}" />
+      <TextBlock Text="Müşteri logosu" Style="{StaticResource FieldLabel}" Margin="0,18,0,5" />
+      <StackPanel Orientation="Horizontal">
+        <Border Width="132" Height="84" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+          <Grid>
+            <Image Source="{Binding CustomerLogo}" MaxWidth="112" MaxHeight="68" RenderOptions.BitmapScalingMode="HighQuality" />
+            <TextBlock Text="Logo seçilmedi" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding CustomerLogo, Converter={StaticResource VisibleWhen}, ConverterParameter=not}" />
+          </Grid>
+        </Border>
+        <Button Content="Dosya seç" Command="{Binding PickCustomerCommand}" AutomationProperties.Name="Müşteri logosu için dosya seç" Margin="14,0,0,0" VerticalAlignment="Center" />
+        <Button Content="Kaldır" Command="{Binding RemoveCustomerCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="PNG veya JPG, en fazla 2 MB. Boşsa alan gizlenir." Style="{StaticResource FieldHint}" />
+      <TextBlock Text="Firma logosu" Style="{StaticResource FieldLabel}" Margin="0,18,0,5" />
+      <StackPanel Orientation="Horizontal">
+        <Border Width="132" Height="84" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+          <Grid>
+            <Image Source="{Binding CompanyLogo}" MaxWidth="112" MaxHeight="68" RenderOptions.BitmapScalingMode="HighQuality" />
+            <TextBlock Text="Logo seçilmedi" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding CompanyLogo, Converter={StaticResource VisibleWhen}, ConverterParameter=not}" />
+          </Grid>
+        </Border>
+        <Button Content="Dosya seç" Command="{Binding PickCompanyCommand}" AutomationProperties.Name="Firma logosu için dosya seç" Margin="14,0,0,0" VerticalAlignment="Center" />
+        <Button Content="Varsayılana dön" Command="{Binding ResetCompanyCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="Koyu zeminde okunan bir logo seçin." Style="{StaticResource FieldHint}" />
+      <TextBlock Text="Firma yazısı" Style="{StaticResource FieldLabel}" Margin="0,18,0,5" />
+      <TextBox Text="{Binding CompanyText, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Firma yazısı" />
+      <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+        <Button Content="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
+        <Button Content="Vazgeç" Command="{Binding ResetCommand}" Margin="10,0,0,0" />
+      </StackPanel>
+      <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,16,0,0" />
+    </StackPanel>
+    <StackPanel Width="224" Margin="56,0,0,0">
+      <TextBlock Text="Önizleme" Style="{StaticResource FieldLabel}" />
+      <Border Height="480" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+        <DockPanel LastChildFill="False">
+          <v:BrandHeader DockPanel.Dock="Top" ProgramName="{Binding ProgramName}" Logo="{Binding CustomerLogo}" />
+          <v:BrandFooter DockPanel.Dock="Bottom" Text="{Binding CompanyText}" Logo="{Binding CompanyLogo}" />
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+  </ScrollViewer>
+</UserControl>

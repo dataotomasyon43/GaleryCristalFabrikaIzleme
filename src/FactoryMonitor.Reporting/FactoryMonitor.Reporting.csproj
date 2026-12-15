@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FactoryMonitor.Core/FactoryMonitor.Core.csproj" />
+  </ItemGroup>
+</Project>

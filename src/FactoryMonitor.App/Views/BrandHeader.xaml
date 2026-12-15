@@ -1,0 +1,8 @@
+<UserControl x:Class="FactoryMonitor.App.Views.BrandHeader" x:Name="Root" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StackPanel Margin="20,16,20,14">
+    <Image Source="{Binding Logo, ElementName=Root}" MaxWidth="184" MaxHeight="64" HorizontalAlignment="Left" Margin="0,0,0,12"
+           RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Müşteri logosu"
+           Visibility="{Binding Logo, ElementName=Root, Converter={StaticResource VisibleWhen}}" />
+    <TextBlock Text="{Binding ProgramName, ElementName=Root}" Style="{StaticResource SubtitleText}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

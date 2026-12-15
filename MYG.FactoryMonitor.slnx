@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FactoryMonitor.App/FactoryMonitor.App.csproj" />
+    <Project Path="src/FactoryMonitor.Application/FactoryMonitor.Application.csproj" />
+    <Project Path="src/FactoryMonitor.Background/FactoryMonitor.Background.csproj" />
+    <Project Path="src/FactoryMonitor.Communication/FactoryMonitor.Communication.csproj" />
+    <Project Path="src/FactoryMonitor.Core/FactoryMonitor.Core.csproj" />
+    <Project Path="src/FactoryMonitor.Designer/FactoryMonitor.Designer.csproj" />
+    <Project Path="src/FactoryMonitor.Historian/FactoryMonitor.Historian.csproj" />
+    <Project Path="src/FactoryMonitor.Infrastructure/FactoryMonitor.Infrastructure.csproj" />
+    <Project Path="src/FactoryMonitor.Reporting/FactoryMonitor.Reporting.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FactoryMonitor.IntegrationTests/FactoryMonitor.IntegrationTests.csproj" />
+    <Project Path="tests/FactoryMonitor.UnitTests/FactoryMonitor.UnitTests.csproj" />
+  </Folder>
+</Solution>

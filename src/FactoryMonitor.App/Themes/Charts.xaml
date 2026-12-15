@@ -1,0 +1,6 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Grafik serilerinin sabit renk sırası (Faz 5'te LiveCharts2 bu fırçaları okuyacak) -->
+  <SolidColorBrush x:Key="ChartElectricityBrush" Color="{StaticResource PrimaryColor}" />
+  <SolidColorBrush x:Key="ChartGasBrush" Color="{StaticResource WarningColor}" />
+  <SolidColorBrush x:Key="ChartGridBrush" Color="{StaticResource BorderColor}" />
+</ResourceDictionary>

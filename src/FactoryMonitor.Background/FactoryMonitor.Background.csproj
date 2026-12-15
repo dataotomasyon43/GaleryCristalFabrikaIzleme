@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <AssemblyName>MYG.FactoryMonitor.Service</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <ProjectReference Include="../FactoryMonitor.Communication/FactoryMonitor.Communication.csproj" />
+    <ProjectReference Include="../FactoryMonitor.Historian/FactoryMonitor.Historian.csproj" />
+    <ProjectReference Include="../FactoryMonitor.Infrastructure/FactoryMonitor.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

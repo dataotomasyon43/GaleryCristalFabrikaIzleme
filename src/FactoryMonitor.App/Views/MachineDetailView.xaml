@@ -1,0 +1,88 @@
+<UserControl x:Class="FactoryMonitor.App.Views.MachineDetailView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks" xmlns:c="clr-namespace:FactoryMonitor.App.Controls">
+  <UserControl.Resources>
+    <Style x:Key="Cell" TargetType="c:ReadingDisplay" BasedOn="{StaticResource {x:Type c:ReadingDisplay}}">
+      <Setter Property="HorizontalContentAlignment" Value="Right" />
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="24,20">
+      <DockPanel Margin="0,0,0,20">
+        <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
+                   Text="{Binding Snapshot.LastReadUtc, Converter={StaticResource LocalTime}, TargetNullValue='Okuma yok', StringFormat='Son okuma: {0}'}" />
+        <StackPanel Orientation="Horizontal">
+          <c:RunStateBadge State="{Binding Snapshot.RunState}" VerticalAlignment="Center" />
+          <c:StatusIndicator Label="Makine PLC" Status="{Binding Snapshot.MachineLink}" Margin="20,0,0,0" VerticalAlignment="Center" />
+          <c:StatusIndicator Label="Enerji PLC" Status="{Binding Snapshot.EnergyLink}" Margin="20,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource Panel}" Padding="20,16">
+          <StackPanel>
+            <Grid Margin="0,0,0,6">
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <TextBlock Text="Tüketim" Style="{StaticResource SubtitleText}" />
+              <TextBlock Grid.Column="1" Text="Elektrik" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+              <TextBlock Grid.Column="2" Text="Gaz" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                         Visibility="{Binding Snapshot.Machine.HasGasMeter, Converter={StaticResource VisibleWhen}}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding PeriodRows}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                      <c:ReadingDisplay Grid.Column="1" Reading="{Binding Electricity}" Decimals="1" Style="{StaticResource Cell}" />
+                      <c:ReadingDisplay Grid.Column="2" Reading="{Binding Gas}" Style="{StaticResource Cell}"
+                          Visibility="{Binding DataContext.Snapshot.Machine.HasGasMeter, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Column="2">
+          <Border Style="{StaticResource Panel}" Padding="20,16">
+            <StackPanel>
+              <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                <TextBlock Text="Fazlar" Style="{StaticResource SubtitleText}" />
+                <TextBlock Grid.Column="1" Text="L1" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                <TextBlock Grid.Column="2" Text="L2" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                <TextBlock Grid.Column="3" Text="L3" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding PhaseRows}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,9">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <c:ReadingDisplay Grid.Column="1" Reading="{Binding L1}" Style="{StaticResource Cell}" />
+                        <c:ReadingDisplay Grid.Column="2" Reading="{Binding L2}" Style="{StaticResource Cell}" />
+                        <c:ReadingDisplay Grid.Column="3" Reading="{Binding L3}" Style="{StaticResource Cell}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Panel}" Padding="20,16" Margin="0,16,0,0">
+            <c:AdaptiveGrid MinColumnWidth="110" MaxColumns="3">
+              <c:ReadingDisplay Label="Anlık güç" Reading="{Binding Power}" FallbackUnit="kW" />
+              <c:ReadingDisplay Label="Ortalama akım" Reading="{Binding AverageCurrent}" />
+              <c:ReadingDisplay Label="Çalışma eşiği" Reading="{Binding RunThreshold}" />
+            </c:AdaptiveGrid>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

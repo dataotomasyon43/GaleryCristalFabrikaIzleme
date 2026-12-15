@@ -1,0 +1,186 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FactoryMonitor.Application.Services;
+using FactoryMonitor.Core.Enums;
+using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Models;
+using FactoryMonitor.Core.Time;
+using Microsoft.Extensions.Logging;
+
+namespace FactoryMonitor.App.ViewModels;
+
+public sealed partial class NavItem(string title, string icon, Func<PageViewModel?> page) : ObservableObject
+{
+    public string Title { get; } = title;
+    public string Icon { get; } = icon;
+    public Func<PageViewModel?> Page { get; } = page;
+    public int? MachineId { get; init; }
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial MachineRunState RunState { get; set; }
+}
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
+
+    private readonly IDashboardService _dashboard;
+    private readonly IDatabaseManager _database;
+    private readonly ILogger<MainViewModel> _logger;
+    private readonly DashboardViewModel _home;
+    private readonly SettingsViewModel _settings;
+    private readonly SemaphoreSlim _wake = new(0, 1);
+    private readonly IBrandingStore _brandingStore;
+    private FactorySnapshot? _last;
+
+    public BrandViewModel Brand { get; }
+
+    public ObservableCollection<NavItem> MainItems { get; }
+    public ObservableCollection<NavItem> MachineItems { get; } = [];
+
+    [ObservableProperty] public partial PageViewModel CurrentPage { get; set; }
+    [ObservableProperty] public partial string Clock { get; set; } = "";
+    [ObservableProperty] public partial DataQuality DatabaseStatus { get; set; } = DataQuality.NoData;
+    [ObservableProperty] public partial DataQuality CollectorStatus { get; set; } = DataQuality.NoData;
+    [ObservableProperty] public partial DataQuality EnergyPlcStatus { get; set; } = DataQuality.NoData;
+    [ObservableProperty] public partial string? DatabaseError { get; set; }
+    [ObservableProperty] public partial bool IsSimulated { get; set; }
+
+    public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings,
+        DatabaseSettingsViewModel databaseSettings,
+        BrandViewModel brand, IBrandingStore brandingStore, ILogger<MainViewModel> logger)
+    {
+        (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
+        (Brand, _brandingStore) = (brand, brandingStore);
+        _home = new DashboardViewModel(OpenMachine);
+        databaseSettings.Saved += Wake;
+
+        NavItem Planned(string title, string icon, string phase, string text)
+        {
+            var page = new PlannedPageViewModel(title, icon, phase, text);
+            return new NavItem(title, icon, () => page);
+        }
+        MainItems =
+        [
+            new("Ana Sayfa", "LayoutDashboard", () => _home),
+            Planned("Enerji Analizi", "ChartColumn", "Faz 7 ve 9", "Dönemsel tüketim grafikleri ve makine karşılaştırmaları."),
+            Planned("Üretim Analizi", "ChartLine", "Faz 9", "Tonaj, çalışma ve duruş süreleri, ton başına enerji."),
+            Planned("Raporlar", "FileText", "Faz 8", "Hazır raporlar, Excel ve PDF çıktısı, yazdırma."),
+            Planned("Alarmlar", "BellRing", "Faz 9", "Aktif alarmlar, onaylama ve geçmiş."),
+            Planned("Olay Geçmişi", "History", "Faz 7", "Makine başlama, durma ve bağlantı olayları."),
+            new("Ayarlar", "Settings", () => _settings),
+        ];
+        CurrentPage = _home;
+        MainItems[0].IsSelected = true;
+    }
+
+    [RelayCommand]
+    private async Task NavigateAsync(NavItem item)
+    {
+        if (item.Page() is not { } page) return;
+        foreach (var i in MainItems.Concat(MachineItems)) i.IsSelected = i == item;
+        CurrentPage = page;
+        await page.ActivateAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenDatabaseSettingsAsync()
+    {
+        await NavigateAsync(MainItems[^1]);
+        await _settings.OpenDatabaseAsync();
+    }
+
+    private void OpenMachine(int id)
+    {
+        if (MachineItems.FirstOrDefault(m => m.MachineId == id) is { } item) NavigateCommand.Execute(item);
+    }
+
+    /// <summary>Pencere açık kaldığı sürece çalışır. Veritabanı kopması döngüyü durdurmaz.</summary>
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var ready = false;
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (!ready)
+                {
+                    var r = await Task.Run(() => _database.InitializeAsync(ct), ct);
+                    ready = r.Success;
+                    if (ready) Brand.Current = await Task.Run(() => _brandingStore.LoadAsync(ct), ct);
+                    else ShowDatabaseError(r.Message);
+                }
+                if (ready) Apply(await Task.Run(() => _dashboard.GetSnapshotAsync(ct), ct));
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                if (ready) _logger.LogWarning(ex, "Canlı veriler okunamadı");
+                ready = false;
+                ShowDatabaseError("Veritabanı bağlantısı kesildi, yeniden deneniyor.");
+            }
+            catch (OperationCanceledException) { return; }
+
+            try { await _wake.WaitAsync(ready ? RefreshInterval : RetryInterval, ct); }
+            catch (OperationCanceledException) { return; }
+        }
+    }
+
+    public void Tick() => Clock = FactoryCalendar.Istanbul.ToLocal(DateTime.UtcNow).ToString("d MMMM yyyy dddd  HH:mm:ss");
+
+    private void Wake()
+    {
+        if (_wake.CurrentCount == 0) _wake.Release();
+    }
+
+    private void Apply(FactorySnapshot s)
+    {
+        _last = s;
+        DatabaseStatus = DataQuality.Good;
+        DatabaseError = null;
+        CollectorStatus = s.IsCollectorAlive ? DataQuality.Good
+            : s.CollectorHeartbeatUtc is null ? DataQuality.NoData : DataQuality.Disconnected;
+        Show(s);
+    }
+
+    private void ShowDatabaseError(string message)
+    {
+        DatabaseStatus = DataQuality.Disconnected;
+        CollectorStatus = DataQuality.NoData;
+        DatabaseError = message;
+        if (_last is not null) Show(_last.AsStale());
+    }
+
+    private void Show(FactorySnapshot s)
+    {
+        IsSimulated = s.HasSimulatedData;
+        var links = s.Machines.Select(m => m.EnergyLink).ToHashSet();
+        EnergyPlcStatus = links.Count == 0 ? DataQuality.NoData
+            : links.Contains(DataQuality.Good) ? DataQuality.Good : links.Min();
+
+        SyncMachines(s);
+        _home.Update(s);
+        if (CurrentPage != _home) CurrentPage.Update(s);
+    }
+
+    private void SyncMachines(FactorySnapshot s)
+    {
+        var current = MachineItems.Select(i => (i.MachineId, i.Title, i.Icon));
+        if (!current.SequenceEqual(s.Machines.Select(m => ((int?)m.Machine.Id, m.Machine.Name, m.Machine.Icon))))
+        {
+            var selected = (CurrentPage as MachineDetailViewModel)?.MachineId;
+            MachineItems.Clear();
+            foreach (var m in s.Machines)
+            {
+                var id = m.Machine.Id;
+                MachineItems.Add(new NavItem(m.Machine.Name, m.Machine.Icon,
+                    () => _last?.Machines.FirstOrDefault(x => x.Machine.Id == id) is { } x
+                        ? new MachineDetailViewModel(DatabaseError is null ? x : x.AsStale()) : null)
+                { MachineId = id, IsSelected = id == selected });
+            }
+            // Açık olan makine pasife alındıysa ana sayfaya dönülür.
+            if (selected is not null && MachineItems.All(i => i.MachineId != selected)) NavigateCommand.Execute(MainItems[0]);
+        }
+        for (var i = 0; i < MachineItems.Count; i++) MachineItems[i].RunState = s.Machines[i].RunState;
+    }
+}

@@ -1,0 +1,28 @@
+<UserControl x:Class="FactoryMonitor.App.Views.DashboardView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks" xmlns:v="clr-namespace:FactoryMonitor.App.Views" xmlns:c="clr-namespace:FactoryMonitor.App.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="24,20">
+      <Border Style="{StaticResource Panel}" Padding="20,16" Margin="0,0,0,20">
+        <c:AdaptiveGrid MinColumnWidth="150" MaxColumns="6" Gap="16">
+          <c:ReadingDisplay Label="Toplam anlık güç" Reading="{Binding Power}" FallbackUnit="kW" Decimals="1" FontSize="28" />
+          <c:ReadingDisplay Label="Bugün elektrik" Reading="{Binding ElectricityToday}" FallbackUnit="kWh" Decimals="0" FontSize="28" />
+          <c:ReadingDisplay Label="Bugün gaz" Reading="{Binding GasToday}" FallbackUnit="m³" Decimals="0" FontSize="28" />
+          <c:ReadingDisplay Label="Bu ay elektrik" Reading="{Binding ElectricityMonth}" FallbackUnit="kWh" Decimals="0" FontSize="28" />
+          <c:ReadingDisplay Label="Bu ay gaz" Reading="{Binding GasMonth}" FallbackUnit="m³" Decimals="0" FontSize="28" />
+          <StackPanel>
+            <TextBlock Text="Çalışan makine" Style="{StaticResource CaptionText}" Margin="0,0,0,2" />
+            <TextBlock Text="{Binding RunningText}" FontFamily="{StaticResource NumericFont}" FontSize="28" />
+          </StackPanel>
+        </c:AdaptiveGrid>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Machines}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><c:AdaptiveGrid MinColumnWidth="290" MaxColumns="4" Gap="14" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate><v:MachineCard /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

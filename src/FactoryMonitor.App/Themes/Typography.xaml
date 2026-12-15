@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Arial</FontFamily>
+  <!-- Bahnschrift, DIN tabanlı endüstriyel rakam karakteri; Windows 10/11 ile gelir -->
+  <FontFamily x:Key="NumericFont">Bahnschrift, Segoe UI, Arial</FontFamily>
+  <sys:Double x:Key="FontCaption">12</sys:Double>
+  <sys:Double x:Key="FontBody">14</sys:Double>
+  <sys:Double x:Key="FontSubtitle">16</sys:Double>
+  <sys:Double x:Key="FontTitle">22</sys:Double>
+
+  <Style x:Key="CaptionText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+  </Style>
+  <Style x:Key="SubtitleText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSubtitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+  </Style>
+  <Style x:Key="TitleText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+  </Style>
+</ResourceDictionary>

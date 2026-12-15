@@ -1,0 +1,29 @@
+<UserControl x:Class="FactoryMonitor.App.Views.MachineCard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks" xmlns:c="clr-namespace:FactoryMonitor.App.Controls">
+  <Button Style="{StaticResource CardButton}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Snapshot.Machine.Name}">
+    <StackPanel>
+      <DockPanel Margin="0,0,0,14">
+        <c:RunStateBadge DockPanel.Dock="Right" State="{Binding Snapshot.RunState}" VerticalAlignment="Center" />
+        <icon:PackIconLucide Kind="{Binding Snapshot.Machine.Icon, Converter={StaticResource IconKind}}" Width="18" Height="18" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Snapshot.Machine.Name}" Style="{StaticResource SubtitleText}" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+        <c:ReadingDisplay Label="Bugün elektrik" Reading="{Binding Today}" Decimals="1" FontSize="24" />
+        <c:ReadingDisplay Grid.Column="1" Label="Bugün gaz" Reading="{Binding GasToday}" Decimals="1" FontSize="24"
+                          Visibility="{Binding Snapshot.Machine.HasGasMeter, Converter={StaticResource VisibleWhen}}" />
+        <c:ReadingDisplay Grid.Row="1" Label="Bu saat" Reading="{Binding CurrentHour}" Decimals="1" FontSize="16" Margin="0,12,0,0" />
+        <c:ReadingDisplay Grid.Row="1" Grid.Column="1" Label="Anlık güç" Reading="{Binding Power}" FallbackUnit="kW" Decimals="1" FontSize="16" Margin="0,12,0,0" />
+      </Grid>
+      <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,10,0,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" ToolTip="Son veri güncelleme zamanı" Text="{Binding Snapshot.LastReadUtc, Converter={StaticResource LocalTime}, TargetNullValue='Okuma yok'}" />
+          <StackPanel Orientation="Horizontal">
+            <c:StatusIndicator Label="Makine PLC" Status="{Binding Snapshot.MachineLink}" />
+            <c:StatusIndicator Label="Enerji PLC" Status="{Binding Snapshot.EnergyLink}" Margin="14,0,0,0" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </Button>
+</UserControl>
