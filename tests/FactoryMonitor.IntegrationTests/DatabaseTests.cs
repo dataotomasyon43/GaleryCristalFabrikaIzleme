@@ -1,43 +1,37 @@
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
-using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
+using FactoryMonitor.Infrastructure.Configuration;
 using FactoryMonitor.Infrastructure.Database;
 using FactoryMonitor.Infrastructure.Repositories;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FactoryMonitor.IntegrationTests;
 
-/// <summary>
-/// Gerçek PostgreSQL ister. FACTORYMONITOR_TEST_PG = "sunucu;port;kullanıcı;parola" tanımlı değilse atlanır.
-/// Her test kendi geçici veritabanını oluşturur ve siler.
-/// </summary>
-public sealed class DatabaseTests : IAsyncLifetime
+/// <summary>Her test geçici klasörde gerçek bir SQLite dosyası kullanır.</summary>
+public sealed class DatabaseTests : IDisposable
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private MonitorDbContextFactory _factory = null!;
-    private DatabaseManager _manager = null!;
-    private DatabaseSettings? _settings;
+    private readonly string _dir = Directory.CreateTempSubdirectory("fm-db").FullName;
+    private readonly MonitorDbContextFactory _factory;
+    private readonly DatabaseManager _manager;
 
-    public ValueTask InitializeAsync()
+    public DatabaseTests()
     {
-        var env = Environment.GetEnvironmentVariable("FACTORYMONITOR_TEST_PG");
-        Assert.SkipWhen(string.IsNullOrEmpty(env), "FACTORYMONITOR_TEST_PG tanımlı değil.");
-        var p = env!.Split(';');
-        _settings = new(p[0], int.Parse(p[1]), "fm_test_" + Guid.NewGuid().ToString("N")[..12], p[2], p[3]);
-        _factory = new MonitorDbContextFactory(new FixedSettings(_settings));
-        _manager = new DatabaseManager(_factory, new ConfigurationSeeder(NullLogger<ConfigurationSeeder>.Instance),
-            NullLogger<DatabaseManager>.Instance);
-        return ValueTask.CompletedTask;
+        _factory = new MonitorDbContextFactory(Path.Combine(_dir, "test.db"));
+        _manager = Manager(_factory);
     }
 
-    public async ValueTask DisposeAsync()
+    private static DatabaseManager Manager(MonitorDbContextFactory f) =>
+        new(f, new ConfigurationSeeder(NullLogger<ConfigurationSeeder>.Instance), NullLogger<DatabaseManager>.Instance);
+
+    public void Dispose()
     {
-        if (_settings is null) return;
-        await using var db = _factory.CreateDbContext();
-        await db.Database.EnsureDeletedAsync();
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_dir, true);
     }
 
     [Fact]
@@ -62,9 +56,7 @@ public sealed class DatabaseTests : IAsyncLifetime
     public async Task App_and_service_can_initialize_at_the_same_time()
     {
         var results = await Task.WhenAll(_manager.InitializeAsync(Ct), _manager.InitializeAsync(Ct));
-        // Veritabanını aynı anda OLUŞTURMA yarışında biri kaybedebilir; yeniden deneme her zaman başarılı olmalı.
-        Assert.Contains(results, r => r.Success);
-        Assert.True((await _manager.InitializeAsync(Ct)).Success);
+        Assert.All(results, r => Assert.True(r.Success));
         await using var db = _factory.CreateDbContext();
         Assert.Equal(7, await db.Machines.CountAsync(Ct));
     }
@@ -205,31 +197,82 @@ public sealed class DatabaseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Only_one_service_collects_at_a_time()
+    public async Task Interrupted_migration_does_not_block_the_next_start()
     {
         await _manager.InitializeAsync(Ct);
-        var settings = new FixedSettings(_settings!);
-        await using var first = new CollectorLease(settings);
-        await using var second = new CollectorLease(settings);
-        Assert.True(await first.HoldAsync(Ct));
-        Assert.True(await first.HoldAsync(Ct));
-        Assert.False(await second.HoldAsync(Ct));
-        await first.DisposeAsync();
-        for (var i = 0; i < 20 && !await second.HoldAsync(Ct); i++) await Task.Delay(100, Ct);
-        Assert.True(await second.HoldAsync(Ct));
+        await using (var db = _factory.CreateDbContext())
+            await db.Database.ExecuteSqlRawAsync("""
+                create table if not exists "__EFMigrationsLock" ("Id" integer primary key, "Timestamp" text not null);
+                insert into "__EFMigrationsLock" values (1, '2026-01-01');
+                """, Ct);
+        Assert.True((await _manager.InitializeAsync(Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct)).Success);
     }
 
     [Fact]
-    public async Task Wrong_password_is_reported_without_throwing()
+    public async Task Damaged_file_is_reported_without_throwing()
     {
-        var r = await _manager.TestAsync(_settings! with { Password = "yanlis" }, Ct);
+        await File.WriteAllBytesAsync(_factory.FilePath, [.. Enumerable.Repeat((byte)7, 8192)], Ct);
+        var r = await _manager.InitializeAsync(Ct);
         Assert.False(r.Success);
-        Assert.Contains("parola", r.Message);
+        Assert.Contains("bozuk", r.Message);
     }
 
-    private sealed class FixedSettings(DatabaseSettings s) : IDatabaseSettingsStore
+    [Fact]
+    public async Task Backup_taken_while_collecting_is_complete()
     {
-        public DatabaseSettings Load() => s;
-        public void Save(DatabaseSettings settings) => throw new NotSupportedException();
+        await _manager.InitializeAsync(Ct);
+        var store = new CollectorStore(_factory);
+        var tags = (await store.GetConfigurationAsync(Ct)).Bindings.Select(b => b.Tag.Id).ToList();
+        var writing = true;
+        var writer = Task.Run(async () =>
+        {
+            for (var i = 0; writing; i++)
+                await store.WriteLiveAsync([.. tags.Select(t => new LiveValue { TagId = t, Value = i, Quality = DataQuality.Good, ReadAtUtc = DateTime.UtcNow })], Ct);
+        }, Ct);
+        await Task.Delay(300, Ct);
+        var copy = Path.Combine(_dir, "yedek.db");
+        await _manager.BackupAsync(copy, Ct);
+        writing = false;
+        await writer;
+
+        await using var db = new MonitorDbContextFactory(copy).CreateDbContext();
+        Assert.Equal(181, await db.LiveValues.CountAsync(Ct));
+        Assert.Single(await db.LiveValues.Select(v => v.Value).Distinct().ToListAsync(Ct)); // yarım yazım yok
+        Assert.Equal(["test.db", "yedek.db"], Directory.GetFiles(_dir, "*.db").Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task Reading_works_while_the_collector_writes()
+    {
+        await _manager.InitializeAsync(Ct);
+        var (writer, reader) = (new CollectorStore(_factory), new MonitorStore(_factory));
+        var ids = (await writer.GetConfigurationAsync(Ct)).Bindings.Select(b => b.Tag.Id).ToList();
+        await Task.WhenAll(
+            Task.Run(async () => { for (var i = 0; i < 40; i++) await writer.WriteLiveAsync([.. ids.Select(t => new LiveValue { TagId = t, Value = i, Quality = DataQuality.Good, ReadAtUtc = DateTime.UtcNow })], Ct); }, Ct),
+            Task.Run(async () => { for (var i = 0; i < 40; i++) Assert.Equal(181, (await reader.GetLiveValuesAsync(Ct)).Count); }, Ct));
+    }
+
+    [Fact]
+    public void Lock_allows_a_single_holder()
+    {
+        var path = Path.Combine(_dir, "x.lock");
+        var first = FileLock.TryAcquire(path);
+        Assert.NotNull(first);
+        Assert.Null(FileLock.TryAcquire(path));
+        first.Dispose();
+        using var second = FileLock.TryAcquire(path);
+        Assert.NotNull(second);
+    }
+
+    [Theory]
+    [InlineData("service", InstallMode.Service)]
+    [InlineData("User\r\n", InstallMode.User)]
+    [InlineData("portable", InstallMode.Portable)]
+    [InlineData("baska", InstallMode.Development)]
+    public void Install_mode_is_read_from_the_marker(string text, InstallMode expected)
+    {
+        File.WriteAllText(Path.Combine(_dir, Installation.ModeFile), text);
+        Assert.Equal(expected, Installation.ReadMode(_dir));
+        if (expected == InstallMode.Portable) Assert.StartsWith(_dir, Installation.GetDataDirectory(expected, _dir));
     }
 }

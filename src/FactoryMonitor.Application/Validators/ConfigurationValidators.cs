@@ -1,7 +1,6 @@
 using System.Net;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
-using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FluentValidation;
 
@@ -55,15 +54,4 @@ public sealed class BrandingValidator : AbstractValidator<Branding>
     }
 
     private static bool Fits(byte[]? logo) => logo is null || logo.Length <= Branding.MaxLogoBytes;
-}
-
-public sealed class DatabaseSettingsValidator : AbstractValidator<DatabaseSettings>
-{
-    public DatabaseSettingsValidator()
-    {
-        RuleFor(x => x.Host).NotEmpty().WithName("Sunucu");
-        RuleFor(x => x.Port).InclusiveBetween(1, 65535).WithName("Port");
-        RuleFor(x => x.Database).NotEmpty().WithName("Veritabanı");
-        RuleFor(x => x.UserName).NotEmpty().WithName("Kullanıcı");
-    }
 }

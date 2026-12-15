@@ -12,14 +12,13 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(Ms)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Ms)" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="$(Ms)" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

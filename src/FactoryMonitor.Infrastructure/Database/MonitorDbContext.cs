@@ -1,7 +1,14 @@
 using FactoryMonitor.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FactoryMonitor.Infrastructure.Database;
+
+public sealed class UtcMillisecondsConverter() : ValueConverter<DateTime, long>(
+    t => ToMilliseconds(t), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime)
+{
+    public static long ToMilliseconds(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+}
 
 public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbContext(options)
 {
@@ -50,7 +57,9 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
-        // Enum'lar metin saklanır: psql/rapor araçlarında okunur, sıra değişikliğinden etkilenmez.
+        // Zaman UTC, 1970'ten beri milisaniye olarak saklanır: küçük yer kaplar, hızlı sıralanır.
+        b.Properties<DateTime>().HaveConversion<UtcMillisecondsConverter>();
+        // Enum'lar metin saklanır: veritabanı araçlarında okunur, sıra değişikliğinden etkilenmez.
         b.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
         b.Properties<string>().HaveMaxLength(500);
     }

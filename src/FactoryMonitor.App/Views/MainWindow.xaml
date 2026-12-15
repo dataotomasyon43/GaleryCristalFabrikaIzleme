@@ -59,7 +59,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <c:StatusIndicator Label="Veritabanı" Status="{Binding DatabaseStatus}" Margin="0,0,20,0" />
-            <c:StatusIndicator Label="Veri toplama servisi" Status="{Binding CollectorStatus}" Margin="0,0,20,0" />
+            <c:StatusIndicator Label="Veri toplama" Status="{Binding CollectorStatus}" Margin="0,0,20,0" />
             <c:StatusIndicator Label="Enerji PLC" Status="{Binding EnergyPlcStatus}" Margin="0,0,24,0" />
             <TextBlock Text="{Binding Clock}" FontFamily="{StaticResource NumericFont}" VerticalAlignment="Center" />
           </StackPanel>
@@ -70,7 +70,7 @@
       <Border DockPanel.Dock="Top" Background="{StaticResource DangerSubtleBrush}" Padding="24,8"
               Visibility="{Binding DatabaseError, Converter={StaticResource VisibleWhen}}">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Content="Veritabanı ayarları" Command="{Binding OpenDatabaseSettingsCommand}" Padding="12,5" />
+          <Button DockPanel.Dock="Right" Content="Veri saklama ayarları" Command="{Binding OpenStorageSettingsCommand}" Padding="12,5" />
           <icon:PackIconLucide Kind="CircleX" Width="16" Height="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding DatabaseError}" Margin="10,0,16,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>

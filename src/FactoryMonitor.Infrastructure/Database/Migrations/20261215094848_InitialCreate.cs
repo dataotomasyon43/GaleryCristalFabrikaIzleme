@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -17,14 +15,14 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "backup_history",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    started_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    finished_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    outcome = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    file_path = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    size_bytes = table.Column<long>(type: "bigint", nullable: true),
-                    error = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    started_at_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    finished_at_utc = table.Column<long>(type: "INTEGER", nullable: true),
+                    outcome = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    file_path = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    size_bytes = table.Column<long>(type: "INTEGER", nullable: true),
+                    error = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -32,14 +30,43 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "brand_assets",
+                columns: table => new
+                {
+                    key = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    data = table.Column<byte[]>(type: "BLOB", nullable: false),
+                    updated_at_utc = table.Column<long>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_brand_assets", x => x.key);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "collector_commands",
+                columns: table => new
+                {
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    request_json = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false),
+                    created_at_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    completed_at_utc = table.Column<long>(type: "INTEGER", nullable: true),
+                    result_json = table.Column<string>(type: "TEXT", maxLength: 4000, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_collector_commands", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "collector_status",
                 columns: table => new
                 {
-                    service_name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    host_name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    version = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    started_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    heartbeat_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    service_name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    host_name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    version = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    started_at_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    heartbeat_at_utc = table.Column<long>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -50,16 +77,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "machines",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    code = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    category = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    sort_order = table.Column<int>(type: "integer", nullable: false),
-                    icon = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    has_gas_meter = table.Column<bool>(type: "boolean", nullable: false),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    code = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    description = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    category = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    sort_order = table.Column<int>(type: "INTEGER", nullable: false),
+                    icon = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    has_gas_meter = table.Column<bool>(type: "INTEGER", nullable: false),
+                    is_active = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -70,12 +97,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "report_templates",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    report_type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    definition_json = table.Column<string>(type: "jsonb", maxLength: -1, nullable: false),
-                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    report_type = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    definition_json = table.Column<string>(type: "TEXT", maxLength: -1, nullable: false),
+                    created_at_utc = table.Column<long>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -86,10 +113,10 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "roles",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    permissions = table.Column<List<string>>(type: "text[]", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    permissions = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -100,12 +127,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "shift_definitions",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    start_time = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
-                    end_time = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    start_time = table.Column<TimeOnly>(type: "TEXT", nullable: false),
+                    end_time = table.Column<TimeOnly>(type: "TEXT", nullable: false),
+                    is_active = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -116,9 +143,9 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "system_settings",
                 columns: table => new
                 {
-                    key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    value = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
-                    updated_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    key = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    value = table.Column<string>(type: "TEXT", maxLength: 4000, nullable: false),
+                    updated_at_utc = table.Column<long>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -129,16 +156,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "daily_aggregates",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    source = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    period_start_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    period_end_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: false),
-                    coverage_percent = table.Column<double>(type: "double precision", nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    source = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    period_start_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    period_end_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: false),
+                    coverage_percent = table.Column<double>(type: "REAL", nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -155,13 +182,13 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "energy_samples",
                 columns: table => new
                 {
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    total_kwh = table.Column<double>(type: "double precision", nullable: true),
-                    power_kw = table.Column<double>(type: "double precision", nullable: true),
-                    current_average = table.Column<double>(type: "double precision", nullable: true),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    total_kwh = table.Column<double>(type: "REAL", nullable: true),
+                    power_kw = table.Column<double>(type: "REAL", nullable: true),
+                    current_average = table.Column<double>(type: "REAL", nullable: true),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -178,11 +205,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "gas_samples",
                 columns: table => new
                 {
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    total_m3 = table.Column<double>(type: "double precision", nullable: true),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    total_m3 = table.Column<double>(type: "REAL", nullable: true),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -199,16 +226,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "hourly_aggregates",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    source = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    period_start_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    period_end_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: false),
-                    coverage_percent = table.Column<double>(type: "double precision", nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    source = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    period_start_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    period_end_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: false),
+                    coverage_percent = table.Column<double>(type: "REAL", nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -225,12 +252,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "machine_events",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    type = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    type = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -247,16 +274,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "monthly_aggregates",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    source = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    period_start_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    period_end_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: false),
-                    coverage_percent = table.Column<double>(type: "double precision", nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    source = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    period_start_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    period_end_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: false),
+                    coverage_percent = table.Column<double>(type: "REAL", nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -273,19 +300,19 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "plc_connections",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    role = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    machine_id = table.Column<int>(type: "integer", nullable: true),
-                    family = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    protocol = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    ip_address = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    port = table.Column<int>(type: "integer", nullable: false),
-                    unit_id = table.Column<byte>(type: "smallint", nullable: false),
-                    timeout_ms = table.Column<int>(type: "integer", nullable: false),
-                    reconnect_delay_ms = table.Column<int>(type: "integer", nullable: false),
-                    is_enabled = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    role = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    family = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    protocol = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    ip_address = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    port = table.Column<int>(type: "INTEGER", nullable: false),
+                    unit_id = table.Column<byte>(type: "INTEGER", nullable: false),
+                    timeout_ms = table.Column<int>(type: "INTEGER", nullable: false),
+                    reconnect_delay_ms = table.Column<int>(type: "INTEGER", nullable: false),
+                    is_enabled = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -302,12 +329,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "production_samples",
                 columns: table => new
                 {
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    total_ton = table.Column<double>(type: "double precision", nullable: true),
-                    ton_per_hour = table.Column<double>(type: "double precision", nullable: true),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    total_ton = table.Column<double>(type: "REAL", nullable: true),
+                    ton_per_hour = table.Column<double>(type: "REAL", nullable: true),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -324,15 +351,15 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "screen_layouts",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    version = table.Column<int>(type: "integer", nullable: false),
-                    status = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    canvas_width = table.Column<double>(type: "double precision", nullable: false),
-                    canvas_height = table.Column<double>(type: "double precision", nullable: false),
-                    created_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    published_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    version = table.Column<int>(type: "INTEGER", nullable: false),
+                    status = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    canvas_width = table.Column<double>(type: "REAL", nullable: false),
+                    canvas_height = table.Column<double>(type: "REAL", nullable: false),
+                    created_at_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    published_at_utc = table.Column<long>(type: "INTEGER", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -349,16 +376,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "weekly_aggregates",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    source = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    period_start_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    period_end_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: false),
-                    coverage_percent = table.Column<double>(type: "double precision", nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    source = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    period_start_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    period_end_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: false),
+                    coverage_percent = table.Column<double>(type: "REAL", nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -375,13 +402,13 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "users",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    user_name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    display_name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    password_hash = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    role_id = table.Column<int>(type: "integer", nullable: false),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    user_name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    display_name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    password_hash = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    role_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    is_active = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -398,17 +425,17 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "shift_aggregates",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    shift_definition_id = table.Column<int>(type: "integer", nullable: false),
-                    machine_id = table.Column<int>(type: "integer", nullable: false),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    source = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    period_start_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    period_end_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: false),
-                    coverage_percent = table.Column<double>(type: "double precision", nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    shift_definition_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    source = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    period_start_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    period_end_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: false),
+                    coverage_percent = table.Column<double>(type: "REAL", nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -431,12 +458,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "communication_events",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    connection_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    type = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    detail = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    connection_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    type = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    detail = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -453,22 +480,22 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "plc_tags",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    connection_id = table.Column<int>(type: "integer", nullable: false),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    address = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    data_type = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    word_order = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    byte_order = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    scale = table.Column<double>(type: "double precision", nullable: false),
-                    offset = table.Column<double>(type: "double precision", nullable: false),
-                    unit = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    decimals = table.Column<int>(type: "integer", nullable: false),
-                    polling_group = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    verification = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    connection_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    description = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    address = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    data_type = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    word_order = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    byte_order = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    scale = table.Column<double>(type: "REAL", nullable: false),
+                    offset = table.Column<double>(type: "REAL", nullable: false),
+                    unit = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    decimals = table.Column<int>(type: "INTEGER", nullable: false),
+                    polling_group = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    verification = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_active = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -485,10 +512,10 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "widget_groups",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    layout_id = table.Column<int>(type: "integer", nullable: false),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    layout_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -505,13 +532,13 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "audit_logs",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    user_id = table.Column<int>(type: "integer", nullable: true),
-                    action = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    target = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    detail_json = table.Column<string>(type: "jsonb", maxLength: -1, nullable: true)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    user_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    action = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    target = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    detail_json = table.Column<string>(type: "TEXT", maxLength: -1, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -527,16 +554,16 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "alarm_definitions",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    tag_id = table.Column<int>(type: "integer", nullable: false),
-                    condition = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    threshold = table.Column<double>(type: "double precision", nullable: false),
-                    hysteresis = table.Column<double>(type: "double precision", nullable: false),
-                    delay_seconds = table.Column<int>(type: "integer", nullable: false),
-                    severity = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_active = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    name = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    condition = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    threshold = table.Column<double>(type: "REAL", nullable: false),
+                    hysteresis = table.Column<double>(type: "REAL", nullable: false),
+                    delay_seconds = table.Column<int>(type: "INTEGER", nullable: false),
+                    severity = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_active = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -553,12 +580,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "data_quality_events",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    tag_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    detail = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    detail = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -575,11 +602,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "energy_tag_mappings",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: true),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    tag_id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -601,11 +628,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "gas_tag_mappings",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    machine_id = table.Column<int>(type: "integer", nullable: true),
-                    metric = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    tag_id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    metric = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -627,11 +654,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "live_values",
                 columns: table => new
                 {
-                    tag_id = table.Column<int>(type: "integer", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: true),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    read_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: true),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    read_at_utc = table.Column<long>(type: "INTEGER", nullable: true),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -648,11 +675,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "tag_samples",
                 columns: table => new
                 {
-                    tag_id = table.Column<int>(type: "integer", nullable: false),
-                    timestamp_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: true),
-                    quality = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    timestamp_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: true),
+                    quality = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -669,18 +696,18 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "screen_widgets",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    layout_id = table.Column<int>(type: "integer", nullable: false),
-                    group_id = table.Column<int>(type: "integer", nullable: true),
-                    widget_type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    tag_id = table.Column<int>(type: "integer", nullable: true),
-                    x = table.Column<double>(type: "double precision", nullable: false),
-                    y = table.Column<double>(type: "double precision", nullable: false),
-                    width = table.Column<double>(type: "double precision", nullable: false),
-                    height = table.Column<double>(type: "double precision", nullable: false),
-                    z_index = table.Column<int>(type: "integer", nullable: false),
-                    is_locked = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    layout_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    group_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    widget_type = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    tag_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    x = table.Column<double>(type: "REAL", nullable: false),
+                    y = table.Column<double>(type: "REAL", nullable: false),
+                    width = table.Column<double>(type: "REAL", nullable: false),
+                    height = table.Column<double>(type: "REAL", nullable: false),
+                    z_index = table.Column<int>(type: "INTEGER", nullable: false),
+                    is_locked = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -707,18 +734,18 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "alarm_events",
                 columns: table => new
                 {
-                    id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    alarm_definition_id = table.Column<int>(type: "integer", nullable: true),
-                    machine_id = table.Column<int>(type: "integer", nullable: true),
-                    severity = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
-                    message = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    value = table.Column<double>(type: "double precision", nullable: true),
-                    raised_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    cleared_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    acknowledged_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    acknowledged_by_user_id = table.Column<int>(type: "integer", nullable: true),
-                    is_simulated = table.Column<bool>(type: "boolean", nullable: false)
+                    id = table.Column<long>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    alarm_definition_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    machine_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    severity = table.Column<string>(type: "TEXT", maxLength: 40, nullable: false),
+                    message = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    value = table.Column<double>(type: "REAL", nullable: true),
+                    raised_at_utc = table.Column<long>(type: "INTEGER", nullable: false),
+                    cleared_at_utc = table.Column<long>(type: "INTEGER", nullable: true),
+                    acknowledged_at_utc = table.Column<long>(type: "INTEGER", nullable: true),
+                    acknowledged_by_user_id = table.Column<int>(type: "INTEGER", nullable: true),
+                    is_simulated = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -744,11 +771,11 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "widget_properties",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    widget_id = table.Column<int>(type: "integer", nullable: false),
-                    key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    value = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true)
+                    id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    widget_id = table.Column<int>(type: "INTEGER", nullable: false),
+                    key = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
+                    value = table.Column<string>(type: "TEXT", maxLength: 4000, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -816,8 +843,14 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "ix_energy_tag_mappings_machine_id_metric",
                 table: "energy_tag_mappings",
                 columns: new[] { "machine_id", "metric" },
-                unique: true)
-                .Annotation("Npgsql:NullsDistinct", false);
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_energy_tag_mappings_metric",
+                table: "energy_tag_mappings",
+                column: "metric",
+                unique: true,
+                filter: "machine_id is null");
 
             migrationBuilder.CreateIndex(
                 name: "ix_energy_tag_mappings_tag_id",
@@ -828,8 +861,14 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                 name: "ix_gas_tag_mappings_machine_id_metric",
                 table: "gas_tag_mappings",
                 columns: new[] { "machine_id", "metric" },
-                unique: true)
-                .Annotation("Npgsql:NullsDistinct", false);
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_gas_tag_mappings_metric",
+                table: "gas_tag_mappings",
+                column: "metric",
+                unique: true,
+                filter: "machine_id is null");
 
             migrationBuilder.CreateIndex(
                 name: "ix_gas_tag_mappings_tag_id",
@@ -930,8 +969,7 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
             migrationBuilder.CreateIndex(
                 name: "ix_tag_samples_timestamp_utc",
                 table: "tag_samples",
-                column: "timestamp_utc")
-                .Annotation("Npgsql:IndexMethod", "brin");
+                column: "timestamp_utc");
 
             migrationBuilder.CreateIndex(
                 name: "ix_users_role_id",
@@ -973,6 +1011,12 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
 
             migrationBuilder.DropTable(
                 name: "backup_history");
+
+            migrationBuilder.DropTable(
+                name: "brand_assets");
+
+            migrationBuilder.DropTable(
+                name: "collector_commands");
 
             migrationBuilder.DropTable(
                 name: "collector_status");

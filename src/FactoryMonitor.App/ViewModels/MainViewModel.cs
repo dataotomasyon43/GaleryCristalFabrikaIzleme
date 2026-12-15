@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FactoryMonitor.App.Services;
 using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
@@ -30,8 +31,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private readonly DashboardViewModel _home;
     private readonly SettingsViewModel _settings;
-    private readonly SemaphoreSlim _wake = new(0, 1);
     private readonly IBrandingStore _brandingStore;
+    private readonly CollectorLauncher _collector;
     private FactorySnapshot? _last;
 
     public BrandViewModel Brand { get; }
@@ -48,14 +49,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial string? DatabaseError { get; set; }
     [ObservableProperty] public partial bool IsSimulated { get; set; }
 
-    public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings,
-        DatabaseSettingsViewModel databaseSettings,
+    public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
         BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, ILogger<MainViewModel> logger)
     {
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine);
-        databaseSettings.Saved += Wake;
+        _collector = collector;
 
         NavItem Planned(string title, string icon, string phase, string text)
         {
@@ -86,10 +86,10 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task OpenDatabaseSettingsAsync()
+    private async Task OpenStorageSettingsAsync()
     {
         await NavigateAsync(MainItems[^1]);
-        await _settings.OpenDatabaseAsync();
+        await _settings.OpenStorageAsync();
     }
 
     private void OpenMachine(int id)
@@ -118,11 +118,11 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 if (ready) _logger.LogWarning(ex, "Canlı veriler okunamadı");
                 ready = false;
-                ShowDatabaseError("Veritabanı bağlantısı kesildi, yeniden deneniyor.");
+                ShowDatabaseError("Veritabanı okunamadı, yeniden deneniyor.");
             }
             catch (OperationCanceledException) { return; }
 
-            try { await _wake.WaitAsync(ready ? RefreshInterval : RetryInterval, ct); }
+            try { await Task.Delay(ready ? RefreshInterval : RetryInterval, ct); }
             catch (OperationCanceledException) { return; }
         }
     }
@@ -133,11 +133,6 @@ public sealed partial class MainViewModel : ObservableObject
         Update.Refresh();
     }
 
-    private void Wake()
-    {
-        if (_wake.CurrentCount == 0) _wake.Release();
-    }
-
     private void Apply(FactorySnapshot s)
     {
         _last = s;
@@ -145,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
         DatabaseError = null;
         CollectorStatus = s.IsCollectorAlive ? DataQuality.Good
             : s.CollectorHeartbeatUtc is null ? DataQuality.NoData : DataQuality.Disconnected;
+        if (!s.IsCollectorAlive) _collector.EnsureRunning();
         Show(s);
     }
 

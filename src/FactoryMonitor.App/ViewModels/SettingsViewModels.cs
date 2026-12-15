@@ -1,12 +1,9 @@
 using System.ComponentModel;
-using System.IO;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
-using FluentValidation;
-using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
 
@@ -24,7 +21,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     [ObservableProperty] public partial SettingsSection Selected { get; set; }
 
-    public SettingsViewModel(DatabaseSettingsViewModel database, TagListViewModel tags,
+    public SettingsViewModel(DataStorageViewModel storage, TagListViewModel tags,
         BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update) : base("Ayarlar")
     {
         SettingsSection Planned(string title, string icon, string phase, string text) =>
@@ -44,12 +41,12 @@ public sealed partial class SettingsViewModel : PageViewModel
             Planned("Rapor şablonları", "FileText", "Faz 8", "Kaydedilmiş rapor tanımları."),
             Planned("Alarm tanımları", "BellRing", "Faz 9", "Alarm sınırları, gecikme ve önem seviyesi."),
             Planned("Kullanıcı yönetimi", "Users", "Faz 9", "Kullanıcılar, roller ve yetkiler."),
-            new("Veritabanı", "Database", database),
+            new("Veri saklama", "Database", storage),
             new("Güncelleme", "Download", update),
             Planned("Yedekleme", "Archive", "Faz 10", "Otomatik yedek ve geri yükleme."),
             Planned("Loglar", "ScrollText", "Faz 9", "Haberleşme ve sistem kayıtları."),
         ];
-        Selected = Sections.First(s => s.Page is DatabaseSettingsViewModel);
+        Selected = Sections.First(s => s.Page is DataStorageViewModel);
         Selected.IsSelected = true;
     }
 
@@ -62,85 +59,9 @@ public sealed partial class SettingsViewModel : PageViewModel
         await section.Page.ActivateAsync();
     }
 
-    public Task OpenDatabaseAsync() => SelectAsync(Sections.First(s => s.Page is DatabaseSettingsViewModel));
+    public Task OpenStorageAsync() => SelectAsync(Sections.First(s => s.Page is DataStorageViewModel));
 
     public override Task ActivateAsync() => Selected.Page.ActivateAsync();
-}
-
-public sealed partial class DatabaseSettingsViewModel : PageViewModel
-{
-    private readonly IDatabaseSettingsStore _store;
-    private readonly IDatabaseManager _manager;
-    private readonly IValidator<DatabaseSettings> _validator;
-    private readonly ILogger<DatabaseSettingsViewModel> _logger;
-
-    [ObservableProperty] public partial string Host { get; set; }
-    [ObservableProperty] public partial string Port { get; set; }
-    [ObservableProperty] public partial string Database { get; set; }
-    [ObservableProperty] public partial string UserName { get; set; }
-    [ObservableProperty] public partial string Password { get; set; }
-    [ObservableProperty] public partial string? Message { get; set; }
-    [ObservableProperty] public partial bool IsError { get; set; }
-
-    /// <summary>Ayar kaydedilip veritabanı hazırlandığında ana pencere hemen yenilenir.</summary>
-    public event Action? Saved;
-
-    public DatabaseSettingsViewModel(IDatabaseSettingsStore store, IDatabaseManager manager,
-        IValidator<DatabaseSettings> validator, ILogger<DatabaseSettingsViewModel> logger) : base("Veritabanı")
-    {
-        (_store, _manager, _validator, _logger) = (store, manager, validator, logger);
-        var s = store.Load();
-        (Host, Port, Database, UserName, Password) = (s.Host, s.Port.ToString(), s.Database, s.UserName, s.Password);
-    }
-
-    [RelayCommand]
-    private Task TestAsync() => GuardAsync(async settings =>
-    {
-        Show("Bağlanıyor…", false);
-        var r = await Task.Run(() => _manager.TestAsync(settings));
-        Show(r.Message, !r.Success);
-    });
-
-    [RelayCommand]
-    private Task SaveAsync() => GuardAsync(async settings =>
-    {
-        Show("Kaydediliyor…", false);
-        var test = await Task.Run(() => _manager.TestAsync(settings));
-        if (!test.Success) { Show("Kaydedilmedi. " + test.Message, true); return; }
-
-        try { _store.Save(settings); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Show("Ayar dosyası yazılamadı: " + ex.Message, true);
-            return;
-        }
-        var r = await Task.Run(() => _manager.InitializeAsync());
-        Show(r.Success ? "Kaydedildi. " + r.Message : r.Message, !r.Success);
-        if (r.Success) Saved?.Invoke();
-    });
-
-    /// <summary>Beklenmeyen hata kullanıcıya gösterilir; ekran "Kaydediliyor…" durumunda takılı kalmaz.</summary>
-    private async Task GuardAsync(Func<DatabaseSettings, Task> action)
-    {
-        if (Validate() is not { } settings) return;
-        try { await action(settings); }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Veritabanı ayarı işlenemedi");
-            Show("İşlem tamamlanamadı: " + ex.Message, true);
-        }
-    }
-
-    private DatabaseSettings? Validate()
-    {
-        var s = new DatabaseSettings(Host.Trim(), int.TryParse(Port, out var p) ? p : 0, Database.Trim(), UserName.Trim(), Password);
-        var result = _validator.Validate(s);
-        if (result.IsValid) return s;
-        Show(result.Errors[0].ErrorMessage, true);
-        return null;
-    }
-
-    private void Show(string message, bool isError) => (Message, IsError) = (message, isError);
 }
 
 public sealed partial class TagListViewModel(IMonitorStore store) : PageViewModel("Tag yönetimi")
@@ -163,7 +84,7 @@ public sealed partial class TagListViewModel(IMonitorStore store) : PageViewMode
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Tags = null;
-            Summary = "Tag listesi okunamadı. Veritabanı bağlantısını kontrol edin.";
+            Summary = "Tag listesi okunamadı.";
         }
     }
 

@@ -25,11 +25,19 @@ internal sealed class DefinitionConfigurations :
         b.Ignore(x => x.RegisterCount);
     }
 
-    public void Configure(EntityTypeBuilder<EnergyTagMapping> b) =>
-        b.HasIndex(x => new { x.MachineId, x.Metric }).IsUnique().AreNullsDistinct(false);
+    public void Configure(EntityTypeBuilder<EnergyTagMapping> b)
+    {
+        b.HasIndex(x => new { x.MachineId, x.Metric }).IsUnique();
+        // SQLite boş makineleri birbirinden farklı sayar; fabrika toplamı için ayrı kural gerekir.
+        b.HasIndex(x => x.Metric).IsUnique().HasFilter("machine_id is null");
+    }
 
-    public void Configure(EntityTypeBuilder<GasTagMapping> b) =>
-        b.HasIndex(x => new { x.MachineId, x.Metric }).IsUnique().AreNullsDistinct(false);
+    public void Configure(EntityTypeBuilder<GasTagMapping> b)
+    {
+        b.HasIndex(x => new { x.MachineId, x.Metric }).IsUnique();
+        // SQLite boş makineleri birbirinden farklı sayar; fabrika toplamı için ayrı kural gerekir.
+        b.HasIndex(x => x.Metric).IsUnique().HasFilter("machine_id is null");
+    }
 
     public void Configure(EntityTypeBuilder<ScreenLayout> b)
     {
@@ -47,7 +55,7 @@ internal sealed class DefinitionConfigurations :
     public void Configure(EntityTypeBuilder<ReportTemplate> b)
     {
         b.HasIndex(x => x.Name).IsUnique();
-        b.Property(x => x.DefinitionJson).HasColumnType("jsonb").HasMaxLength(-1);
+        b.Property(x => x.DefinitionJson).HasMaxLength(-1);
     }
 
     public void Configure(EntityTypeBuilder<User> b) => b.HasIndex(x => x.UserName).IsUnique();

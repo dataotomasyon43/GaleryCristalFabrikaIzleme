@@ -46,7 +46,7 @@ public sealed partial class PlcSettingsViewModel(
         {
             await Task.Run(() => store.SaveConnectionAsync(_connection!));
             await Task.Run(() => store.SetSimulationAsync(IsSimulation));
-            (Message, IsError) = ("Kaydedildi. Servis birkaç saniye içinde uygular.", false);
+            (Message, IsError) = ("Kaydedildi. Birkaç saniye içinde uygulanır.", false);
         }
         else (Message, IsError) = (error, true);
     });
@@ -67,7 +67,7 @@ public sealed partial class PlcSettingsViewModel(
         try
         {
             var result = await Task.Run(() => store.ReadRawAsync(request, TimeSpan.FromMilliseconds(request.TimeoutMs * 2 + 5000)));
-            if (result is null) (TestMessage, IsTestError) = ("Servis yanıt vermedi. Veri toplama servisi çalışıyor mu?", true);
+            if (result is null) (TestMessage, IsTestError) = ("Veri toplama yanıt vermedi. Üstteki Veri toplama göstergesini kontrol edin.", true);
             else if (!result.Success) (TestMessage, IsTestError) = (result.Error, true);
             else
             {

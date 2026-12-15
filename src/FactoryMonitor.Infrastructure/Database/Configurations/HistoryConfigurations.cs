@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace FactoryMonitor.Infrastructure.Database.Configurations;
 
 /// <summary>
-/// Örnek tabloları (kaynak, zaman) birincil anahtarı kullanır: hem grafik sorgusunu karşılar,
-/// hem de TimescaleDB hypertable'a dönüştürmeye uygundur.
+/// Örnek tabloları (kaynak, zaman) birincil anahtarı kullanır ve satırlar bu sırayla saklanır;
+/// bir makinenin tarih aralığı tek parça hâlinde okunur.
 /// </summary>
 internal sealed class HistoryConfigurations :
     IEntityTypeConfiguration<LiveValue>, IEntityTypeConfiguration<TagSample>, IEntityTypeConfiguration<EnergySample>,
@@ -25,7 +25,7 @@ internal sealed class HistoryConfigurations :
     public void Configure(EntityTypeBuilder<TagSample> b)
     {
         b.HasKey(x => new { x.TagId, x.TimestampUtc });
-        b.HasIndex(x => x.TimestampUtc).HasMethod("brin");
+        b.HasIndex(x => x.TimestampUtc);
     }
 
     public void Configure(EntityTypeBuilder<EnergySample> b) => b.HasKey(x => new { x.MachineId, x.TimestampUtc });
@@ -51,7 +51,7 @@ internal sealed class HistoryConfigurations :
     public void Configure(EntityTypeBuilder<AuditLog> b)
     {
         b.HasIndex(x => x.TimestampUtc);
-        b.Property(x => x.DetailJson).HasColumnType("jsonb").HasMaxLength(-1);
+        b.Property(x => x.DetailJson).HasMaxLength(-1);
     }
 
     public void Configure(EntityTypeBuilder<CollectorStatus> b) => b.HasKey(x => x.ServiceName);

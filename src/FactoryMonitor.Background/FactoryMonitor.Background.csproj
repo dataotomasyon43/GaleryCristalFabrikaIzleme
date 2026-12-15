@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
   <PropertyGroup>
+    <!-- Kullanıcı kipinde siyah pencere açılmasın -->
+    <OutputType>WinExe</OutputType>
     <AssemblyName>MYG.FactoryMonitor.Service</AssemblyName>
   </PropertyGroup>
   <ItemGroup>

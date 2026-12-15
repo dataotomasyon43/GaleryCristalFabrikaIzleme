@@ -8,6 +8,10 @@ using FactoryMonitor.Infrastructure.Logging;
 using Serilog;
 
 Log.Logger = LoggingSetup.CreateLogger("collector");
+// Aynı veriyi iki toplayıcı yazmasın: ikinci kopya sessizce kapanır.
+using var single = FileLock.TryAcquire(Path.Combine(InfrastructureServices.DataDirectory, "collector.lock"));
+if (single is null) return;
+
 try
 {
     var builder = Host.CreateApplicationBuilder(args);
@@ -19,7 +23,6 @@ try
     builder.Services.AddHostedService<HeartbeatWorker>();
     builder.Services.AddHostedService<CollectorWorker>();
     builder.Services.AddHostedService<RawReadWorker>();
-    builder.Services.AddSingleton<ICollectorLease, CollectorLease>();
     builder.Services.AddSingleton<IReleaseSource>(_ =>
         new GitHubReleaseSource(GitHubReleaseSource.CreateClient(), GitHubReleaseSource.LatestReleaseUrl));
     builder.Services.AddHostedService<UpdateWorker>();

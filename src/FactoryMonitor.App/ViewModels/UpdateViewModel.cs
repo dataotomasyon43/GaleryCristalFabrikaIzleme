@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Time;
+using FactoryMonitor.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
@@ -34,6 +35,8 @@ public sealed partial class UpdateViewModel : PageViewModel
     }
 
     public string CurrentVersion { get; } = typeof(UpdateViewModel).Assembly.GetName().Version!.ToString(3);
+    /// <summary>Taşınabilir sürüm kendini değiştiremez.</summary>
+    public bool IsInstallable { get; } = Installation.Mode != InstallMode.Portable;
     public bool IsAvailable => State.Status is UpdateStatus.Available or UpdateStatus.Downloading;
     public bool IsError => State.Status == UpdateStatus.Failed;
     public string BannerText => State.Status == UpdateStatus.Downloading
@@ -44,7 +47,7 @@ public sealed partial class UpdateViewModel : PageViewModel
     {
         UpdateStatus.Checking => "Denetleniyor…",
         UpdateStatus.UpToDate => State.Message ?? "Program güncel.",
-        UpdateStatus.Available => $"{State.AvailableVersion} sürümü kurulmaya hazır.",
+        UpdateStatus.Available => State.Message ?? $"{State.AvailableVersion} sürümü kurulmaya hazır.",
         UpdateStatus.Downloading => $"{State.AvailableVersion} sürümü indiriliyor…",
         UpdateStatus.Installing => "Kuruluyor, program yeniden açılacak…",
         UpdateStatus.Failed => State.Message ?? "Güncelleme tamamlanamadı.",
@@ -76,7 +79,7 @@ public sealed partial class UpdateViewModel : PageViewModel
     private void Install() => Send(UpdateRequest.Install);
 
     private bool CanCheck => State.Status is not (UpdateStatus.Checking or UpdateStatus.Downloading or UpdateStatus.Installing);
-    private bool CanInstall => State.Status == UpdateStatus.Available || (IsError && State.AvailableVersion is not null);
+    private bool CanInstall => IsInstallable && (State.Status == UpdateStatus.Available || (IsError && State.AvailableVersion is not null));
 
     partial void OnAutoInstallChanged(bool value) => SaveSettings();
     partial void OnHourChanged(int value) => SaveSettings();

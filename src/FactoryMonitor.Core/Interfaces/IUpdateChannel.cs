@@ -20,9 +20,3 @@ public interface IReleaseSource
     /// <summary>İndirir ve SHA-256 özetini doğrular; uyuşmazsa dosyayı siler ve hata verir.</summary>
     Task DownloadAsync(ReleaseInfo release, string path, CancellationToken ct);
 }
-
-/// <summary>Aynı veritabanını kullanan servislerden yalnızca birinin PLC okumasını sağlar.</summary>
-public interface ICollectorLease : IAsyncDisposable
-{
-    Task<bool> HoldAsync(CancellationToken ct);
-}

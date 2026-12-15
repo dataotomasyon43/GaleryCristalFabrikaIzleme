@@ -8,7 +8,7 @@ namespace FactoryMonitor.Background;
 
 /// <summary>Etkin PLC'ler için birer okuma döngüsü başlatır. Ayar değişince servis yeniden başlatılmadan uygulanır.</summary>
 public sealed class CollectorWorker(
-    ICollectorStore store, IPlcReaderFactory readers, ICollectorLease lease, DatabaseReadiness readiness, ILoggerFactory loggers) : BackgroundService
+    ICollectorStore store, IPlcReaderFactory readers, DatabaseReadiness readiness, ILoggerFactory loggers) : BackgroundService
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SimulationInterval = TimeSpan.FromSeconds(2);
@@ -27,19 +27,6 @@ public sealed class CollectorWorker(
             {
                 try
                 {
-                    if (!await lease.HoldAsync(stoppingToken))
-                    {
-                        // Kilit başka bilgisayardaki serviste veya veritabanı kapalı: aynı PLC iki kez okunmaz.
-                        if (signature is not null)
-                        {
-                            _logger.LogWarning("Veri toplama kilidi kaybedildi, okuma durduruldu");
-                            await scope!.CancelAsync();
-                            await running;
-                            signature = null;
-                        }
-                        await Task.Delay(CheckInterval, stoppingToken);
-                        continue;
-                    }
                     var config = await store.GetConfigurationAsync(stoppingToken);
                     if (config.Signature != signature)
                     {

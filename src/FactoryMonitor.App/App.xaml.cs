@@ -35,7 +35,8 @@ public partial class App : System.Windows.Application
         builder.Services.AddSerilog();
         builder.Services.AddFactoryMonitorApplication();
         builder.Services.AddFactoryMonitorInfrastructure();
-        builder.Services.AddSingleton<DatabaseSettingsViewModel>();
+        builder.Services.AddSingleton<CollectorLauncher>();
+        builder.Services.AddSingleton<DataStorageViewModel>();
         builder.Services.AddSingleton<TagListViewModel>();
         builder.Services.AddSingleton<IImagePicker, ImagePicker>();
         builder.Services.AddSingleton<BrandViewModel>();

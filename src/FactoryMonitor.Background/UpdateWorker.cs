@@ -3,13 +3,13 @@ using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Time;
 using FactoryMonitor.Infrastructure;
-using Microsoft.Extensions.Hosting.WindowsServices;
+using FactoryMonitor.Infrastructure.Configuration;
 
 namespace FactoryMonitor.Background;
 
 /// <summary>
-/// Yeni sürümü denetler ve kurar. Kurulum dosyası, normal kullanıcıların yazamadığı program klasörüne indirilir;
-/// böylece doğrulama ile çalıştırma arasında değiştirilemez.
+/// Yeni sürümü denetler ve kurar. Servis kipinde kurulum dosyası, normal kullanıcıların yazamadığı program klasörüne
+/// indirilir; böylece doğrulama ile çalıştırma arasında değiştirilemez. Taşınabilir kipte yalnızca haber verilir.
 /// </summary>
 public sealed class UpdateWorker(IUpdateChannel channel, IReleaseSource releases, ILogger<UpdateWorker> logger) : BackgroundService
 {
@@ -21,7 +21,7 @@ public sealed class UpdateWorker(IUpdateChannel channel, IReleaseSource releases
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!WindowsServiceHelpers.IsWindowsService())
+        if (Installation.Mode == InstallMode.Development)
         {
             Try(() => channel.WriteState(new(UpdateStatus.Unknown, _version, Message: "Güncelleme yalnızca kurulu programda çalışır.")));
             return;
@@ -69,11 +69,13 @@ public sealed class UpdateWorker(IUpdateChannel channel, IReleaseSource releases
         }
         _release = latest;
         logger.LogInformation("Yeni sürüm bulundu: {Version}", latest.Version);
-        channel.WriteState(new(UpdateStatus.Available, _version, latest.Version.ToString(3), CheckedAtUtc: DateTime.UtcNow, FailedVersion: failed));
+        channel.WriteState(new(UpdateStatus.Available, _version, latest.Version.ToString(3), CheckedAtUtc: DateTime.UtcNow, FailedVersion: failed,
+            Message: Installation.Mode == InstallMode.Portable ? "Yeni zip dosyasını indirip App ve Service klasörlerinin üzerine çıkarın." : null));
     }
 
     private async Task InstallAsync(CancellationToken ct)
     {
+        if (Installation.Mode == InstallMode.Portable) return;
         if (_release is null) await CheckAsync(ct);
         if (_release is not { } release) return;
         var target = release.Version.ToString(3);
@@ -92,7 +94,7 @@ public sealed class UpdateWorker(IUpdateChannel channel, IReleaseSource releases
         var log = Path.Combine(InfrastructureServices.DataDirectory, "logs", $"setup-{target}.log");
         Process.Start(new ProcessStartInfo(setup)
         {
-            ArgumentList = { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", $"/LOG={log}" },
+            ArgumentList = { Installation.Mode == InstallMode.Service ? "/ALLUSERS" : "/CURRENTUSER", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", $"/LOG={log}" },
             UseShellExecute = false,
         });
         // Kurulum bu servisi durdurup yenisini başlatır. Durdurmadıysa kurulum başarısızdır.
@@ -100,7 +102,7 @@ public sealed class UpdateWorker(IUpdateChannel channel, IReleaseSource releases
         throw new InvalidOperationException("Güncelleme kurulamadı. Ayrıntı: " + log);
     }
 
-    private static string DownloadDirectory => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Updates"));
+    private static string DownloadDirectory => Path.Combine(Installation.Root, "Updates");
 
     private static void CleanDownloads()
     {

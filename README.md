@@ -6,26 +6,23 @@ Fabrikadaki makinelerin çalışma durumunu, elektrik ve gaz tüketimini izleyen
 
 ## Kurulum
 
-1. [PostgreSQL](https://www.postgresql.org/download/windows/) 15 veya üzerini kurun, parolayı not edin.
-2. Releases sayfasından `FactoryMonitor-Setup-x.y.z.exe` dosyasını indirip çalıştırın. Program ve veri toplama
-   servisi birlikte kurulur; servis Windows ile otomatik başlar.
-3. Programı açın, **Veritabanı ayarları** ekranından parolayı girip kaydedin.
+Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases sayfasından:
 
-Yeni sürüm çıkınca program üstte haber verir, **Güncelle ve yeniden başlat** ile kurulur. Her gece belirlenen saatte
-kendiliğinden kurulması **Ayarlar > Güncelleme** ekranından açılabilir. Ayarlar ve veriler korunur.
+| Dosya | Ne zaman |
+|---|---|
+| `FactoryMonitor-Setup-x.y.z.exe`, "yalnızca benim için" | Yönetici yetkisi yoksa. Veri toplama, kullanıcı oturum açınca başlar |
+| Aynı dosya, "tüm kullanıcılar için" | Yönetici yetkisi varsa. Veri toplama Windows servisi olur, oturum açılmadan da çalışır |
+| `FactoryMonitor-Tasinabilir-x.y.z.zip` | Kurulum tamamen engelliyse. Klasöre çıkarılıp çalıştırılır |
+
+İnternet varsa yeni sürüm programın içinden kurulur. İnternetsiz PC'de yeni Setup dosyası eskisinin üzerine çalıştırılır.
+Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 
 ## Geliştirme ortamında çalıştırma
 
-Gerekenler: .NET 10 SDK, PostgreSQL 15 veya üzeri.
+Gereken: .NET 10 SDK. Arayüz ve veri toplayıcı ayrı süreçlerdir:
 
 ```powershell
 dotnet run --project src\FactoryMonitor.App
-```
-
-İlk açılışta **Veritabanı ayarları** ekranından PostgreSQL parolasını girip kaydedin. Veritabanı, tablolar,
-7 makine ve 181 tag otomatik oluşturulur. Veri toplama servisi ayrı çalışır:
-
-```powershell
 dotnet run --project src\FactoryMonitor.Background
 ```
 
@@ -34,17 +31,16 @@ dotnet run --project src\FactoryMonitor.Background
 
 Program adı, müşteri logosu ve firma logosu: **Ayarlar > Marka ve görünüm**.
 
-Ayar ve loglar: `C:\ProgramData\MYG\FactoryMonitor`
+Veritabanı ve loglar: `%LocalAppData%\MYG\FactoryMonitor`, servis kurulumunda `%ProgramData%\MYG\FactoryMonitor`.
 
 ## Test
 
 ```powershell
 dotnet run --project tests\FactoryMonitor.UnitTests
-$env:FACTORYMONITOR_TEST_PG = "localhost;5432;postgres;PAROLA"
 dotnet run --project tests\FactoryMonitor.IntegrationTests
 ```
 
-Entegrasyon testleri geçici veritabanı oluşturup siler. Değişken tanımlı değilse atlanır.
+Entegrasyon testleri geçici bir SQLite dosyası oluşturup siler.
 
 ## Dokümanlar
 

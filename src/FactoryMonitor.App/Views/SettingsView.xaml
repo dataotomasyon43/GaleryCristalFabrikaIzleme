@@ -1,7 +1,7 @@
 <UserControl x:Class="FactoryMonitor.App.Views.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks" xmlns:c="clr-namespace:FactoryMonitor.App.Controls"
              xmlns:vm="clr-namespace:FactoryMonitor.App.ViewModels" xmlns:v="clr-namespace:FactoryMonitor.App.Views">
   <UserControl.Resources>
-    <DataTemplate DataType="{x:Type vm:DatabaseSettingsViewModel}"><v:DatabaseSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DataStorageViewModel}"><v:DataStorageView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:BrandingSettingsViewModel}"><v:BrandingSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlcSettingsViewModel}"><v:PlcSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><v:UpdateView /></DataTemplate>

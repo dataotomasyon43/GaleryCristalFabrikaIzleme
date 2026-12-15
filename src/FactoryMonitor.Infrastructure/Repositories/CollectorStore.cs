@@ -4,6 +4,7 @@ using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Infrastructure.Database;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace FactoryMonitor.Infrastructure.Repositories;
@@ -33,21 +34,34 @@ public sealed class CollectorStore(IDbContextFactory<MonitorDbContext> factory) 
     public async Task WriteLiveAsync(IReadOnlyList<LiveValue> values, CancellationToken ct = default)
     {
         if (values.Count == 0) return;
-        var ids = values.Select(v => v.TagId).ToArray();
-        var data = values.Select(v => v.Value).ToArray();
-        var quality = values.Select(v => v.Quality.ToString()).ToArray();
-        var times = values.Select(v => v.ReadAtUtc).ToArray();
-        var simulated = values.Select(v => v.IsSimulated).ToArray();
         await using var db = factory.CreateDbContext();
-        // Servis çalışırken silinen tag yabancı anahtar hatası vermesin diye plc_tags ile eşleştirilir.
-        await db.Database.ExecuteSqlAsync($"""
+        await db.Database.OpenConnectionAsync(ct);
+        var connection = (SqliteConnection)db.Database.GetDbConnection();
+        await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        // Toplayıcı çalışırken silinen tag yabancı anahtar hatası vermesin diye plc_tags üzerinden eklenir.
+        command.CommandText = """
             insert into live_values (tag_id, value, quality, read_at_utc, is_simulated)
-            select v.* from unnest({ids}, {data}, {quality}, {times}, {simulated}) as v(tag_id, value, quality, read_at_utc, is_simulated)
-            join plc_tags t on t.id = v.tag_id
+            select id, $value, $quality, $time, $simulated from plc_tags where id = $tag
             on conflict (tag_id) do update set
               value = excluded.value, quality = excluded.quality,
               read_at_utc = coalesce(excluded.read_at_utc, live_values.read_at_utc), is_simulated = excluded.is_simulated
-            """, ct);
+            """;
+        var (tag, value, quality, time, simulated) = (
+            command.Parameters.Add("$tag", SqliteType.Integer), command.Parameters.Add("$value", SqliteType.Real),
+            command.Parameters.Add("$quality", SqliteType.Text), command.Parameters.Add("$time", SqliteType.Integer),
+            command.Parameters.Add("$simulated", SqliteType.Integer));
+        foreach (var v in values)
+        {
+            tag.Value = v.TagId;
+            value.Value = (object?)v.Value ?? DBNull.Value;
+            quality.Value = v.Quality.ToString();
+            time.Value = v.ReadAtUtc is { } t ? UtcMillisecondsConverter.ToMilliseconds(t) : DBNull.Value;
+            simulated.Value = v.IsSimulated ? 1 : 0;
+            await command.ExecuteNonQueryAsync(ct);
+        }
+        await tx.CommitAsync(ct);
     }
 
     public async Task MarkDisconnectedAsync(int connectionId, CancellationToken ct = default)
@@ -55,7 +69,7 @@ public sealed class CollectorStore(IDbContextFactory<MonitorDbContext> factory) 
         await using var db = factory.CreateDbContext();
         await db.Database.ExecuteSqlAsync($"""
             insert into live_values (tag_id, quality, is_simulated)
-            select id, 'Disconnected', false from plc_tags where connection_id = {connectionId} and is_active
+            select id, 'Disconnected', 0 from plc_tags where connection_id = {connectionId} and is_active
             on conflict (tag_id) do update set quality = 'Disconnected' where live_values.quality <> 'Disconnected'
             """, ct);
     }

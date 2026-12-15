@@ -1,29 +1,49 @@
-using FactoryMonitor.Core.Interfaces;
+using System.Data.Common;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Npgsql;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace FactoryMonitor.Infrastructure.Database;
 
-/// <summary>Her çağrıda güncel ayarları okur; bağlantı bilgisi değişince uygulamayı yeniden başlatmak gerekmez.</summary>
-public sealed class MonitorDbContextFactory(IDatabaseSettingsStore settings) : IDbContextFactory<MonitorDbContext>
+public sealed class MonitorDbContextFactory(string filePath) : IDbContextFactory<MonitorDbContext>
 {
-    public MonitorDbContext CreateDbContext() => Create(BuildConnectionString(settings.Load()));
+    private readonly DbContextOptions<MonitorDbContext> _options = new DbContextOptionsBuilder<MonitorDbContext>()
+        .UseSqlite(ConnectionString(filePath)).UseSnakeCaseNamingConvention()
+        .AddInterceptors(new PragmaInterceptor()).Options;
 
-    public static MonitorDbContext Create(string connectionString) => new(
-        new DbContextOptionsBuilder<MonitorDbContext>()
-            .UseNpgsql(connectionString).UseSnakeCaseNamingConvention().Options);
+    public string FilePath { get; } = filePath;
 
-    public static string BuildConnectionString(DatabaseSettings s) => new NpgsqlConnectionStringBuilder
+    public MonitorDbContext CreateDbContext() => new(_options);
+
+    public static string ConnectionString(string path) => new SqliteConnectionStringBuilder
     {
-        Host = s.Host, Port = s.Port, Database = s.Database, Username = s.UserName, Password = s.Password,
-        Timeout = 5, CommandTimeout = 30, ApplicationName = "MYG Factory Monitor",
+        DataSource = path, ForeignKeys = true, DefaultTimeout = 15,
     }.ConnectionString;
+
+    /// <summary>WAL ile birlikte NORMAL: elektrik kesilirse dosya bozulmaz, en fazla son birkaç kayıt kaybolur.</summary>
+    private sealed class PragmaInterceptor : DbConnectionInterceptor
+    {
+        private const string Sql = "pragma synchronous = normal";
+
+        public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
+        {
+            using var c = connection.CreateCommand();
+            c.CommandText = Sql;
+            c.ExecuteNonQuery();
+        }
+
+        public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken ct = default)
+        {
+            await using var c = connection.CreateCommand();
+            c.CommandText = Sql;
+            await c.ExecuteNonQueryAsync(ct);
+        }
+    }
 }
 
 /// <summary>Yalnızca "dotnet ef migrations" komutu için.</summary>
 internal sealed class DesignTimeFactory : IDesignTimeDbContextFactory<MonitorDbContext>
 {
-    public MonitorDbContext CreateDbContext(string[] args) =>
-        MonitorDbContextFactory.Create("Host=localhost;Database=factory_monitor_design");
+    public MonitorDbContext CreateDbContext(string[] args) => new MonitorDbContextFactory("design.db").CreateDbContext();
 }

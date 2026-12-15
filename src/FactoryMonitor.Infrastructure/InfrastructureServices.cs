@@ -10,14 +10,12 @@ namespace FactoryMonitor.Infrastructure;
 
 public static class InfrastructureServices
 {
-    public static string DataDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MYG", "FactoryMonitor");
+    public static string DataDirectory => Installation.DataDirectory;
 
     public static IServiceCollection AddFactoryMonitorInfrastructure(this IServiceCollection services)
     {
-        services.AddSingleton<IDatabaseSettingsStore>(sp =>
-            ActivatorUtilities.CreateInstance<DatabaseSettingsStore>(sp, Path.Combine(DataDirectory, "database.json")));
-        services.AddSingleton<IDbContextFactory<MonitorDbContext>, MonitorDbContextFactory>();
+        services.AddSingleton(new MonitorDbContextFactory(Path.Combine(DataDirectory, "factory-monitor.db")));
+        services.AddSingleton<IDbContextFactory<MonitorDbContext>>(sp => sp.GetRequiredService<MonitorDbContextFactory>());
         services.AddSingleton<ConfigurationSeeder>();
         services.AddSingleton<IDatabaseManager, DatabaseManager>();
         services.AddSingleton<MonitorStore>();

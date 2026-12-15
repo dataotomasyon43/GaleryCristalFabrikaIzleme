@@ -14,7 +14,6 @@ namespace FactoryMonitor.Infrastructure.Database;
 public sealed class ConfigurationSeeder(ILogger<ConfigurationSeeder> logger)
 {
     private const string SeededKey = "configuration.seeded";
-    private const int LockId = 0x4D5947;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -26,8 +25,6 @@ public sealed class ConfigurationSeeder(ILogger<ConfigurationSeeder> logger)
     public async Task SeedAsync(MonitorDbContext db, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // Arayüz ve servis aynı anda açılırsa yükleme bir kez yapılır.
-        await db.Database.ExecuteSqlAsync($"select pg_advisory_xact_lock({LockId})", ct);
         if (await db.SystemSettings.AnyAsync(s => s.Key == SeededKey, ct)) return;
 
         var config = Read(DefaultPath);

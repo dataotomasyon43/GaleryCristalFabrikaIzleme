@@ -1,6 +1,6 @@
 name: build
 
-# Her push ve pull request: Windows'ta derle, test et (gerçek PostgreSQL dahil), kurulum paketini üret ve deneme kurulumu yap.
+# Her push ve pull request: Windows'ta derle, test et , kurulum paketlerini üret ve üç kurulum biçimini dene.
 # main'e push'ta uygulamayı etkileyen dosya değiştiyse paket GitHub Release olarak yayınlanır.
 # Elle yayın: Actions > build > Run workflow.
 
@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: 0.2.${{ github.run_number }}
+  VERSION: 0.3.${{ github.run_number }}
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -38,16 +38,7 @@ jobs:
       - name: Derle
         run: dotnet build MYG.FactoryMonitor.slnx -c Release -p:Version=${{ env.VERSION }}
 
-      - name: PostgreSQL'i başlat
-        shell: pwsh
-        run: |
-          Set-Service postgresql-x64-17 -StartupType Manual
-          Start-Service postgresql-x64-17
-
       - name: Test
-        shell: pwsh
-        env:
-          FACTORYMONITOR_TEST_PG: localhost;5432;postgres;root
         run: dotnet test --solution MYG.FactoryMonitor.slnx -c Release --no-build
 
       # 0.1.0 paketi yalnızca güncelleme denemesinin başlangıç noktasıdır, yayınlanmaz.
@@ -64,10 +55,29 @@ jobs:
             if ($LASTEXITCODE) { exit 1 }
           }
 
-      - name: Deneme kurulumu ve güncelleme
+      - name: Taşınabilir zip
         shell: pwsh
-        timeout-minutes: 12
-        run: ./installer/smoke-test.ps1 -Old artifacts/FactoryMonitor-Setup-0.1.0.exe -Setup "artifacts/FactoryMonitor-Setup-$env:VERSION.exe" -Version $env:VERSION
+        run: |
+          Set-Content publish/mode.txt portable
+          Copy-Item installer/tasinabilir/* publish
+          Compress-Archive publish/* "artifacts/FactoryMonitor-Tasinabilir-$env:VERSION.zip"
+
+      - name: "Deneme: yönetici kurulumu (servis)"
+        shell: pwsh
+        timeout-minutes: 8
+        run: ./installer/smoke-test.ps1 -Mode service -Version $env:VERSION
+
+      - name: "Deneme: yetkisiz kurulum"
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        timeout-minutes: 8
+        run: ./installer/smoke-test.ps1 -Mode user -Version $env:VERSION
+
+      - name: "Deneme: taşınabilir"
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./installer/smoke-test.ps1 -Mode portable -Version $env:VERSION
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -93,5 +103,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "v$env:VERSION" "artifacts/FactoryMonitor-Setup-$env:VERSION.exe"
+          gh release create "v$env:VERSION" "artifacts/FactoryMonitor-Setup-$env:VERSION.exe" "artifacts/FactoryMonitor-Tasinabilir-$env:VERSION.zip"
           --target ${{ github.sha }} --title "MYG Factory Monitor v$env:VERSION" --generate-notes

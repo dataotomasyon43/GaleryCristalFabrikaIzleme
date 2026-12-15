@@ -1,0 +1,8 @@
+﻿MYG Factory Monitor - taşınabilir sürüm
+
+1. Zip'i yerel diskte bir klasöre çıkarın (ağ klasörü olmaz).
+2. BASLAT.cmd ile veya App\MYG.FactoryMonitor.exe ile açın.
+
+Kurulum ve yönetici yetkisi gerekmez. Bütün kayıtlar Data klasöründedir.
+Program kapatılınca veri toplama arka planda sürer. Durdurmak için: Ayarlar > Veri saklama.
+Güncellemek için yeni zip'teki App ve Service klasörlerini üzerine çıkarın, Data klasörüne dokunmayın.
