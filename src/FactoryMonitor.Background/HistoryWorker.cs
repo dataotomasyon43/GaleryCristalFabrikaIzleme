@@ -1,4 +1,5 @@
 using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Time;
 
 namespace FactoryMonitor.Background;
 
@@ -12,6 +13,7 @@ public sealed class HistoryWorker(IHistoryStore history, DatabaseReadiness readi
     {
         await readiness.WaitAsync(stoppingToken);
         var lastCleanup = DateTime.MinValue;
+        await RebuildRecentAsync(stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             var now = DateTime.UtcNow;
@@ -21,6 +23,14 @@ public sealed class HistoryWorker(IHistoryStore history, DatabaseReadiness readi
             try
             {
                 await history.WriteSamplesAsync(minute, stoppingToken);
+                await history.RebuildHourAsync(FactoryCalendar.Istanbul.Hour(minute), stoppingToken);
+                if (minute.Minute == 0)
+                {
+                    // Saat kapandı: son kez yeniden hesapla ve günü güncelle.
+                    var closed = FactoryCalendar.Istanbul.Hour(minute.AddMinutes(-1));
+                    await history.RebuildHourAsync(closed, stoppingToken);
+                    await history.RebuildDayAsync(FactoryCalendar.Istanbul.Day(closed.StartUtc), stoppingToken);
+                }
                 if (minute - lastCleanup >= TimeSpan.FromDays(1))
                 {
                     await history.DeleteOldAsync(minute - TagRetention, minute - EnergyGasRetention, stoppingToken);
@@ -31,6 +41,26 @@ public sealed class HistoryWorker(IHistoryStore history, DatabaseReadiness readi
             {
                 logger.LogWarning(ex, "Geçmiş örneği yazılamadı, sonraki dakikada yeniden denenecek");
             }
+        }
+    }
+
+    /// <summary>Başlangıçta son 48 saati ve değen günleri yeniden hesaplar; kapalı kalınan süre kapanır.</summary>
+    private async Task RebuildRecentAsync(CancellationToken ct)
+    {
+        try
+        {
+            var current = FactoryCalendar.Istanbul.Hour(DateTime.UtcNow);
+            var days = new HashSet<DateTime>();
+            for (var h = current.StartUtc.AddHours(-48); h <= current.StartUtc; h = h.AddHours(1))
+            {
+                await history.RebuildHourAsync(FactoryCalendar.Istanbul.Hour(h), ct);
+                days.Add(FactoryCalendar.Istanbul.Day(h).StartUtc);
+            }
+            foreach (var d in days) await history.RebuildDayAsync(FactoryCalendar.Istanbul.Day(d), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Başlangıçta son 48 saatin özeti hesaplanamadı");
         }
     }
 }

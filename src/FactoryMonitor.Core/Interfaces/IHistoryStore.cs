@@ -1,3 +1,5 @@
+using FactoryMonitor.Core.Time;
+
 namespace FactoryMonitor.Core.Interfaces;
 
 /// <summary>Dakikalık geçmiş örneklerinin yazılması ve eskilerin silinmesi. Yalnızca toplayıcı kullanır.</summary>
@@ -11,4 +13,13 @@ public interface IHistoryStore
 
     /// <summary>Tag örnekleri ile enerji/gaz örnekleri için saklama süreleri farklı olduğundan iki ayrı sınır alır.</summary>
     Task DeleteOldAsync(DateTime tagSamplesBeforeUtc, DateTime energyGasSamplesBeforeUtc, CancellationToken ct = default);
+
+    /// <summary>
+    /// Saatin elektrik (kWh) ve gaz (m³) özetini sayaç farkından yeniden hesaplar (PcComputed). Aynı saat için satır güncellenir, çoğalmaz.
+    /// Simüle örnekler hesaba girmez.
+    /// </summary>
+    Task RebuildHourAsync(Period hour, CancellationToken ct = default);
+
+    /// <summary>Günün özetini o güne düşen saatlik satırların toplamından yeniden hesaplar.</summary>
+    Task RebuildDayAsync(Period day, CancellationToken ct = default);
 }

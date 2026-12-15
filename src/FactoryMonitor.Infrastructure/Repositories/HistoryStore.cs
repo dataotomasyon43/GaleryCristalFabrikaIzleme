@@ -1,4 +1,6 @@
+using FactoryMonitor.Application.History;
 using FactoryMonitor.Core.Entities;
+using FactoryMonitor.Core.Time;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Screens;
@@ -85,5 +87,77 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
         await db.TagSamples.Where(s => s.TimestampUtc < tagSamplesBeforeUtc).ExecuteDeleteAsync(ct);
         await db.EnergySamples.Where(s => s.TimestampUtc < energyGasSamplesBeforeUtc).ExecuteDeleteAsync(ct);
         await db.GasSamples.Where(s => s.TimestampUtc < energyGasSamplesBeforeUtc).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task RebuildHourAsync(Period hour, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+
+        var energyMachines = await db.EnergyTagMappings.AsNoTracking().Where(m => m.MachineId != null && m.Metric == EnergyMetric.Total)
+            .Select(m => m.MachineId!.Value).Distinct().ToListAsync(ct);
+        var gasMachines = await db.GasTagMappings.AsNoTracking().Where(m => m.MachineId != null && m.Metric == GasMetric.Total)
+            .Select(m => m.MachineId!.Value).Distinct().ToListAsync(ct);
+
+        foreach (var id in energyMachines)
+        {
+            // Yalnızca gerçek ve iyi kaliteli örnekler; simüle örnek özete girmez.
+            var q = db.EnergySamples.AsNoTracking()
+                .Where(s => s.MachineId == id && s.Quality == DataQuality.Good && s.TotalKwh != null && !s.IsSimulated && s.TimestampUtc < hour.EndUtc);
+            var samples = await LoadAsync(q.Select(s => new Row(s.TimestampUtc, s.TotalKwh)), hour, ct);
+            await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.ElectricityKwh, hour, CounterMath.Compute(hour, samples), ct);
+        }
+        foreach (var id in gasMachines)
+        {
+            var q = db.GasSamples.AsNoTracking()
+                .Where(s => s.MachineId == id && s.Quality == DataQuality.Good && s.TotalM3 != null && !s.IsSimulated && s.TimestampUtc < hour.EndUtc);
+            var samples = await LoadAsync(q.Select(s => new Row(s.TimestampUtc, s.TotalM3)), hour, ct);
+            await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.GasM3, hour, CounterMath.Compute(hour, samples), ct);
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Saatin örnekleri ile saatten önceki son örneği (başlangıç noktası) getirir.</summary>
+    private sealed record Row(DateTime At, double? Value);
+
+    private static async Task<List<CounterSample>> LoadAsync(IQueryable<Row> rows, Period hour, CancellationToken ct)
+    {
+        var list = await rows.Where(r => r.At >= hour.StartUtc).ToListAsync(ct);
+        var prior = await rows.Where(r => r.At < hour.StartUtc).OrderByDescending(r => r.At).Take(1).ToListAsync(ct);
+        return list.Concat(prior).Select(r => new CounterSample(r.At, r.Value)).ToList();
+    }
+
+    /// <summary>Satır varsa günceller, yoksa ekler. Hiç geçerli veri yoksa ve satır da yoksa satır oluşturmaz.</summary>
+    private static async Task UpsertAsync<T>(DbSet<T> set, int machineId, AggregateMetric metric, Period period, CounterResult r, CancellationToken ct)
+        where T : AggregateBase, new()
+    {
+        var row = await set.FirstOrDefaultAsync(a => a.MachineId == machineId && a.Metric == metric
+            && a.Source == AggregateSource.PcComputed && a.PeriodStartUtc == period.StartUtc, ct);
+        if (row is null)
+        {
+            if (r.Coverage <= 0) return;
+            row = new T { MachineId = machineId, Metric = metric, Source = AggregateSource.PcComputed, PeriodStartUtc = period.StartUtc };
+            set.Add(row);
+        }
+        row.PeriodEndUtc = period.EndUtc;
+        row.Value = r.Value;
+        row.CoveragePercent = Math.Round(r.Coverage * 100, 2);
+        row.IsSimulated = false;
+    }
+
+    public async Task RebuildDayAsync(Period day, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        var hours = await db.HourlyAggregates.AsNoTracking()
+            .Where(h => h.Source == AggregateSource.PcComputed && h.PeriodStartUtc >= day.StartUtc && h.PeriodStartUtc < day.EndUtc)
+            .Select(h => new { h.MachineId, h.Metric, h.Value, h.CoveragePercent, h.PeriodStartUtc, h.PeriodEndUtc }).ToListAsync(ct);
+        var dayMinutes = (day.EndUtc - day.StartUtc).TotalMinutes;
+
+        foreach (var g in hours.GroupBy(h => (h.MachineId, h.Metric)))
+        {
+            var covered = g.Sum(h => h.CoveragePercent / 100 * (h.PeriodEndUtc - h.PeriodStartUtc).TotalMinutes);
+            await UpsertAsync(db.DailyAggregates, g.Key.MachineId, g.Key.Metric, day,
+                new CounterResult(g.Sum(h => h.Value), Math.Min(1, covered / dayMinutes)), ct);
+        }
+        await db.SaveChangesAsync(ct);
     }
 }

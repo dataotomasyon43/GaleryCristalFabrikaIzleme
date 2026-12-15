@@ -1,5 +1,6 @@
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
+using FactoryMonitor.Core.Time;
 using FactoryMonitor.Infrastructure.Database;
 using FactoryMonitor.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
@@ -108,6 +109,39 @@ public sealed class HistoryStoreTests : IAsyncLifetime
         await using var db = _factory.CreateDbContext();
         Assert.Equal(1, await db.EnergySamples.CountAsync(s => s.MachineId == _machine, Ct));
         Assert.Equal(1, await db.TagSamples.CountAsync(s => s.TagId == _totalTag, Ct));
+    }
+
+    [Fact]
+    public async Task Rebuild_hour_and_day_is_idempotent_and_ignores_simulated()
+    {
+        var hour = new Period(Minute.Date.AddHours(10), Minute.Date.AddHours(11));
+        await using (var db = _factory.CreateDbContext())
+        {
+            // 09:59 başlangıç noktası, saat içinde 100 -> 160 kWh; 10:30'daki simüle örnek aykırı değer ve özete girmemeli.
+            for (var m = -1; m < 60; m++)
+                db.EnergySamples.Add(new EnergySample { MachineId = _machine, TimestampUtc = hour.StartUtc.AddMinutes(m), TotalKwh = m == 30 ? 99999 : 101 + m, Quality = DataQuality.Good, IsSimulated = m == 30 });
+            for (var m = -1; m < 60; m++)
+                db.GasSamples.Add(new GasSample { MachineId = _machine, TimestampUtc = hour.StartUtc.AddMinutes(m), TotalM3 = 10 + 2 * (m + 1), Quality = DataQuality.Good });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            await _store.RebuildHourAsync(hour, Ct);
+            await _store.RebuildDayAsync(FactoryCalendar.Istanbul.Day(hour.StartUtc), Ct);
+        }
+
+        await using var check = _factory.CreateDbContext();
+        var rows = await check.HourlyAggregates.Where(a => a.MachineId == _machine).ToListAsync(Ct);
+        Assert.Equal(2, rows.Count);
+        var kwh = rows.Single(r => r.Metric == AggregateMetric.ElectricityKwh);
+        Assert.Equal(AggregateSource.PcComputed, kwh.Source);
+        Assert.Equal(60, kwh.Value, 6);
+        Assert.False(kwh.IsSimulated);
+        Assert.Equal(120, rows.Single(r => r.Metric == AggregateMetric.GasM3).Value, 6);
+        var days = await check.DailyAggregates.Where(a => a.MachineId == _machine).ToListAsync(Ct);
+        Assert.Equal(2, days.Count);
+        Assert.Equal(60, days.Single(d => d.Metric == AggregateMetric.ElectricityKwh).Value, 6);
     }
 
     [Fact]
