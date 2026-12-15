@@ -27,6 +27,7 @@ public static class InfrastructureServices
         services.AddSingleton<CollectorStore>();
         services.AddSingleton<IConfigurationStore, ConfigurationStore>();
         services.AddSingleton<IScreenStore, ScreenStore>();
+        services.AddSingleton<IAlarmStore, AlarmStore>();
         services.AddSingleton<IHistoryStore, HistoryStore>();
         services.AddSingleton<IReportTemplateStore, ReportTemplateStore>();
         services.AddSingleton<ICollectorStore>(sp => sp.GetRequiredService<CollectorStore>());
