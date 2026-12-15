@@ -1,0 +1,49 @@
+<UserControl x:Class="FactoryMonitor.App.Views.ReportsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid Margin="20,16">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Text="Raporlar" Style="{StaticResource FieldLabel}" />
+      <Border Style="{StaticResource Panel}" Padding="0">
+        <ListBox ItemsSource="{Binding Definitions}" SelectedItem="{Binding SelectedReport}" DisplayMemberPath="Title" AutomationProperties.Name="Rapor listesi" AutomationProperties.AutomationId="ReportList" />
+      </Border>
+    </DockPanel>
+    <DockPanel Grid.Column="2">
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="Makineler" Style="{StaticResource FieldLabel}" />
+            <ItemsControl ItemsSource="{Binding Machines}" AutomationProperties.Name="Makineler">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,18,4" /></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Button Grid.Column="1" Content="Excel'e aktar" Style="{StaticResource PrimaryButton}" Command="{Binding ExportCommand}" VerticalAlignment="Top" Margin="16,0,0,0" AutomationProperties.Name="Excel'e aktar" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding IsCustom, Converter={StaticResource VisibleWhen}}">
+          <StackPanel Width="140"><TextBlock Text="Başlangıç" Style="{StaticResource FieldLabel}" /><DatePicker SelectedDate="{Binding FromDate}" Height="36" AutomationProperties.Name="Başlangıç tarihi" /></StackPanel>
+          <StackPanel Width="140" Margin="12,0,0,0"><TextBlock Text="Bitiş" Style="{StaticResource FieldLabel}" /><DatePicker SelectedDate="{Binding ToDate}" Height="36" AutomationProperties.Name="Bitiş tarihi" /></StackPanel>
+        </StackPanel>
+        <TextBlock Text="{Binding RangeText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" AutomationProperties.AutomationId="ReportRangeText" />
+        <TextBlock Text="{Binding Warning}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding Warning, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="ReportWarning" />
+        <TextBlock Text="{Binding Message}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding Message, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="ReportMessage" />
+      </StackPanel>
+      <Border DockPanel.Dock="Bottom" Style="{StaticResource Panel}" Margin="0,8,0,0">
+        <StackPanel>
+          <TextBlock Text="Şablonlar" Style="{StaticResource FieldLabel}" />
+          <StackPanel Orientation="Horizontal">
+            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" DisplayMemberPath="Name" Width="220" AutomationProperties.Name="Kayıtlı şablonlar" />
+            <Button Content="Yükle" Command="{Binding LoadTemplateCommand}" Margin="8,0,0,0" />
+            <Button Content="Sil" Command="{Binding DeleteTemplateCommand}" Margin="8,0,0,0" />
+            <TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="24,0,0,0" AutomationProperties.Name="Şablon adı" />
+            <Button Content="Şablon olarak kaydet" Command="{Binding SaveTemplateCommand}" Margin="8,0,0,0" />
+          </StackPanel>
+          <TextBlock Text="{Binding TemplateMessage}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" Visibility="{Binding TemplateMessage, Converter={StaticResource VisibleWhen}}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Panel}" Padding="0">
+        <DataGrid ItemsSource="{Binding Preview}" IsReadOnly="True" AutoGenerateColumns="True" EnableRowVirtualization="True" AutomationProperties.Name="Rapor önizleme" />
+      </Border>
+    </DockPanel>
+  </Grid>
+</UserControl>

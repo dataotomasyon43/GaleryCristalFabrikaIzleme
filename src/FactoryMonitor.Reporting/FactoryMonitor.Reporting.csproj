@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../FactoryMonitor.Core/FactoryMonitor.Core.csproj" />
+    <PackageReference Include="ClosedXML" />
+    <ProjectReference Include="../FactoryMonitor.Application/FactoryMonitor.Application.csproj" />
   </ItemGroup>
 </Project>

@@ -34,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly EventHistoryViewModel _events;
     private readonly EnergyAnalysisViewModel _energy;
+    private readonly ReportsViewModel _reports;
     private readonly IBrandingStore _brandingStore;
     private readonly CollectorLauncher _collector;
     private readonly ScreenLoader _screens;
@@ -55,9 +56,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
         ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy,
-        ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
+        ReportsViewModel reports, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
     {
-        (_events, _energy) = (events, energy);
+        (_events, _energy, _reports) = (events, energy, reports);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine, consumption, time, homeLogger);
@@ -74,7 +75,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Ana Sayfa", "LayoutDashboard", () => _home),
             new("Enerji Analizi", "ChartColumn", () => _energy),
             Planned("Üretim Analizi", "ChartLine", "Faz 9", "Tonaj, çalışma ve duruş süreleri, ton başına enerji."),
-            Planned("Raporlar", "FileText", "Faz 8", "Hazır raporlar, Excel ve PDF çıktısı, yazdırma."),
+            new("Raporlar", "FileText", () => _reports),
             Planned("Alarmlar", "BellRing", "Faz 9", "Aktif alarmlar, onaylama ve geçmiş."),
             new("Olay Geçmişi", "History", () => _events),
             new("Ayarlar", "Settings", () => _settings),

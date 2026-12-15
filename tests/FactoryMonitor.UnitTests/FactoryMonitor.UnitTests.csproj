@@ -7,5 +7,6 @@
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="../../src/FactoryMonitor.Communication/FactoryMonitor.Communication.csproj" />
     <ProjectReference Include="../../src/FactoryMonitor.Infrastructure/FactoryMonitor.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/FactoryMonitor.Reporting/FactoryMonitor.Reporting.csproj" />
   </ItemGroup>
 </Project>
