@@ -17,7 +17,10 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds, [string]$Message) {
 function Get-Collector { Get-Process MYG.FactoryMonitor.Service -ErrorAction SilentlyContinue | Where-Object Path -eq "$dir\Service\MYG.FactoryMonitor.Service.exe" }
 function Get-App { Get-Process MYG.FactoryMonitor -ErrorAction SilentlyContinue | Where-Object MainWindowHandle }
 function Install([string]$File) {
-    $p = Start-Process (Resolve-Path $File) -ArgumentList $scope, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$out\setup.log" -Wait -PassThru
+    $p = Start-Process (Resolve-Path $File) -ArgumentList $scope, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$out\setup.log" -PassThru
+    # Start-Process -Wait kullanılmaz: kurulumun başlattığı toplayıcının da kapanmasını bekler.
+    $null = $p.Handle
+    if (-not $p.WaitForExit(120000)) { throw 'Kurulum 2 dakikada bitmedi' }
     if ($p.ExitCode) { throw "Kurulum hata kodu: $($p.ExitCode)" }
     Wait-Until { Get-Collector } 20 'Toplayıcı çalışmıyor'
     if ((Get-Content "$dir\mode.txt") -ne $Mode) { throw 'Kurulum biçimi yanlış' }
