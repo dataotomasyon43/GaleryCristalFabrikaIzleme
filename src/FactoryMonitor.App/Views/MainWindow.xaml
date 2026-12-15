@@ -1,6 +1,6 @@
 <Window x:Class="FactoryMonitor.App.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks" xmlns:c="clr-namespace:FactoryMonitor.App.Controls"
         xmlns:vm="clr-namespace:FactoryMonitor.App.ViewModels" xmlns:v="clr-namespace:FactoryMonitor.App.Views"
-        Title="{Binding Brand.ProgramName}" Width="1600" Height="900" MinWidth="1100" MinHeight="680"
+        Title="{Binding Brand.ProgramName}" Width="1600" Height="900" MinWidth="1000" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="{StaticResource FontBody}" UseLayoutRounding="True">
   <Window.Resources>

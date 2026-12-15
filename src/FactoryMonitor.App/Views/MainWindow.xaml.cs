@@ -14,6 +14,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        // Pencere küçük ekrana sığmıyorsa taşmak yerine tam ekran açılır.
+        var area = SystemParameters.WorkArea;
+        if (Width > area.Width || Height > area.Height) WindowState = WindowState.Maximized;
         SourceInitialized += (_, _) => WindowTheme.ApplyDarkTitleBar(this, (Color)FindResource("SurfaceColor"));
         Loaded += (_, _) => _ = viewModel.RunAsync(_closing.Token);
         Closed += (_, _) => _closing.Cancel();
