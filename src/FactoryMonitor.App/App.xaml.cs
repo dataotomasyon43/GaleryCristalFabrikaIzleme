@@ -56,6 +56,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<ScreenLoader>();
         builder.Services.AddSingleton<ScreenSettingsViewModel>();
         builder.Services.AddSingleton<UpdateViewModel>();
+        builder.Services.AddSingleton<EventHistoryViewModel>();
         builder.Services.AddSingleton<SettingsLockViewModel>();
         builder.Services.AddSingleton<ChangePasswordViewModel>();
         builder.Services.AddSingleton<SettingsViewModel>();

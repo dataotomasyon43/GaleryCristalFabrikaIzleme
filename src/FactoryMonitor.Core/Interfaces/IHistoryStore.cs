@@ -1,4 +1,5 @@
 using FactoryMonitor.Core.Entities;
+using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Time;
 
 namespace FactoryMonitor.Core.Interfaces;
@@ -34,4 +35,10 @@ public interface IHistoryStore
     Task<MachineEvent?> GetLastEventAsync(int machineId, DateTime? beforeUtc = null, CancellationToken ct = default);
 
     Task AddMachineEventAsync(MachineEvent machineEvent, CancellationToken ct = default);
+
+    /// <summary>
+    /// [fromUtc, toUtc) aralığındaki makine ve haberleşme olaylarını birleştirip en yeniden eskiye sıralar, en fazla 1000 satır.
+    /// machineId null ise tüm makineler; verildiğinde yalnızca o makinenin olayları (ona bağlı PLC'ler dahil).
+    /// </summary>
+    Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(DateTime fromUtc, DateTime toUtc, int? machineId = null, CancellationToken ct = default);
 }

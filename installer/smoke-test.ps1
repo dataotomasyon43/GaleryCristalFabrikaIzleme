@@ -113,6 +113,7 @@ if ($Mode -eq 'portable') {
     $window = $main
     if (-not (Find $ae::NameProperty 'Standart ekrana dön')) { throw 'Tasarlanan ekran yayınlanmadı' }
     Click (Find $ae::NameProperty 'Feldspat')
+    Click (Find $ae::NameProperty 'Olay Geçmişi')
     Start-Sleep 3
     if (Select-String -Path "$data\logs\app-*.log" -Pattern '\[ERR\]' -Quiet) {
         Get-Content "$data\logs\app-*.log"

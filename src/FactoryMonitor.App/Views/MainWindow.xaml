@@ -7,6 +7,7 @@
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MachineDetailViewModel}"><v:MachineDetailView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:EventHistoryViewModel}"><v:EventHistoryView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlannedPageViewModel}"><v:PlannedPageView /></DataTemplate>
 
     <DataTemplate x:Key="NavTemplate">

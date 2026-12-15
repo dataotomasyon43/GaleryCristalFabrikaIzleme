@@ -3,6 +3,7 @@ using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Time;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Screens;
 using FactoryMonitor.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -156,6 +157,42 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
         await using var db = factory.CreateDbContext();
         db.MachineEvents.Add(machineEvent);
         await db.SaveChangesAsync(ct);
+    }
+
+    private const int TimelineLimit = 1000;
+
+    public async Task<IReadOnlyList<TimelineEntry>> GetTimelineAsync(DateTime fromUtc, DateTime toUtc, int? machineId = null, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        // İki tablo ayrı ayrı sınırlanır; birleştirilip yeniden sınırlandığında en yeni 1000 satır kalır.
+        var machineRows = await db.MachineEvents.AsNoTracking()
+            .Where(e => (machineId == null || e.MachineId == machineId) && e.TimestampUtc >= fromUtc && e.TimestampUtc < toUtc)
+            .OrderByDescending(e => e.TimestampUtc).ThenByDescending(e => e.Id).Take(TimelineLimit)
+            .Select(e => new { e.TimestampUtc, Machine = e.Machine!.Name, e.Type, e.IsSimulated })
+            .ToListAsync(ct);
+        var commRows = await db.CommunicationEvents.AsNoTracking()
+            .Where(e => (machineId == null || e.Connection!.MachineId == machineId) && e.TimestampUtc >= fromUtc && e.TimestampUtc < toUtc)
+            .OrderByDescending(e => e.TimestampUtc).ThenByDescending(e => e.Id).Take(TimelineLimit)
+            .Select(e => new { e.TimestampUtc, Machine = e.Connection!.Machine != null ? e.Connection.Machine.Name : e.Connection.Name, e.Type })
+            .ToListAsync(ct);
+
+        static string MachineText(MachineEventType t) => t switch
+        {
+            MachineEventType.Started => "Başladı",
+            MachineEventType.Stopped => "Durdu",
+            _ => "Veri alınamadı",
+        };
+        static string CommText(CommunicationEventType t) => t switch
+        {
+            CommunicationEventType.Connected => "Bağlandı",
+            CommunicationEventType.Disconnected => "Bağlantı kesildi",
+            _ => "Okuma hatası",
+        };
+
+        var rows = machineRows.Select(e => new TimelineEntry(e.TimestampUtc, e.Machine, "Çalışma",
+                MachineText(e.Type) + (e.IsSimulated ? " (simülasyon)" : "")))
+            .Concat(commRows.Select(e => new TimelineEntry(e.TimestampUtc, e.Machine, "Haberleşme", CommText(e.Type))));
+        return rows.OrderByDescending(r => r.TimeUtc).Take(TimelineLimit).ToList();
     }
 
     /// <summary>Saatin örnekleri ile saatten önceki son örneği (başlangıç noktası) getirir.</summary>
