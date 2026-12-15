@@ -7,6 +7,7 @@
     <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><v:UpdateView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><v:ChangePasswordView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MachineSettingsViewModel}"><v:MachineSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ScreenSettingsViewModel}"><v:ScreenSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:TagSettingsViewModel}"><v:TagSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MappingSettingsViewModel}"><v:MappingSettingsView /></DataTemplate>
   </UserControl.Resources>

@@ -145,7 +145,7 @@ public sealed partial class TagSettingsViewModel(ConfigurationService service, I
         IsConfirmingDelete = false;
         if (!await Task.Run(() => service.Store.DeleteTagAsync(t.Id)))
         {
-            Show("Bu tag'in geçmiş kaydı var, silinemez. \"Okunsun\" işaretini kaldırabilirsiniz.", true);
+            Show("Bu tag'in geçmiş kaydı var veya bir ekranda kullanılıyor, silinemez. \"Okunsun\" işaretini kaldırabilirsiniz.", true);
             return;
         }
         await ReloadAsync(null);

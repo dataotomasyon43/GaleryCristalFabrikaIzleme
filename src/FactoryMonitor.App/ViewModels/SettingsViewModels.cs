@@ -21,7 +21,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] public partial SettingsSection Selected { get; set; }
 
     public SettingsViewModel(DataStorageViewModel storage, MachineSettingsViewModel machines, TagSettingsViewModel tags,
-        BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update,
+        ScreenSettingsViewModel screens, BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update,
         ChangePasswordViewModel password, SettingsLockViewModel settingsLock,
         ConfigurationService configuration, ILoggerFactory loggers) : base("Ayarlar")
     {
@@ -37,7 +37,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             new("Tag yönetimi", "Tags", tags),
             new("Enerji kaynakları", "Zap", new MappingSettingsViewModel(configuration, gas: false, loggers.CreateLogger<MappingSettingsViewModel>())),
             new("Gaz sayaçları", "Flame", new MappingSettingsViewModel(configuration, gas: true, loggers.CreateLogger<MappingSettingsViewModel>())),
-            Planned("Ekran tasarımcısı", "LayoutTemplate", "Faz 4", "Makine ekranlarının sürükle bırak ile tasarlanması."),
+            new("Ekran tasarımcısı", "LayoutTemplate", screens),
             Planned("Ana sayfa düzeni", "LayoutDashboard", "Faz 5", "KPI kartlarının seçimi ve sırası."),
             Planned("Rapor şablonları", "FileText", "Faz 8", "Kaydedilmiş rapor tanımları."),
             Planned("Alarm tanımları", "BellRing", "Faz 9", "Alarm sınırları, gecikme ve önem seviyesi."),

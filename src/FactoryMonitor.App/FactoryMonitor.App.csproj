@@ -12,6 +12,7 @@
     <PackageReference Include="MahApps.Metro.IconPacks.Lucide" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <ProjectReference Include="../FactoryMonitor.Application/FactoryMonitor.Application.csproj" />
+    <ProjectReference Include="../FactoryMonitor.Designer/FactoryMonitor.Designer.csproj" />
     <ProjectReference Include="../FactoryMonitor.Infrastructure/FactoryMonitor.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>

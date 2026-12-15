@@ -1,0 +1,22 @@
+<UserControl x:Class="FactoryMonitor.App.Views.ScreenSettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:icon="http://metro.mahapps.com/winfx/xaml/iconpacks">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="32,24" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Text="Makine ekranları" Style="{StaticResource SubtitleText}" />
+      <TextBlock Text="Tasarım yayınlanana kadar makinenin ekranı değişmez." Style="{StaticResource FieldHint}" />
+      <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" Margin="0,16,0,0"><ItemsControl.ItemTemplate><DataTemplate>
+        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10"><DockPanel Width="700">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding DataContext.UnpublishCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="Standart ekrana dön" Visibility="{Binding IsPublished, Converter={StaticResource VisibleWhen}}">
+              <TextBlock><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="Standart ekrana dön" /><Style.Triggers><DataTrigger Binding="{Binding IsConfirming}" Value="True"><Setter Property="Text" Value="Onayla" /><Setter Property="Foreground" Value="{StaticResource DangerBrush}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            </Button>
+            <Button Content="Tasarla" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" AutomationProperties.Name="{Binding Machine.Name, StringFormat='Tasarla {0}'}"
+                    Command="{Binding DataContext.DesignCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+          </StackPanel>
+          <icon:PackIconLucide DockPanel.Dock="Left" Kind="{Binding Machine.Icon, Converter={StaticResource IconKind}}" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,14,0" />
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Machine.Name}" /><TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" /></StackPanel>
+        </DockPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,14,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -25,15 +25,17 @@ public static class LogoImage
     public static ImageSource DefaultCompany { get; } = LoadDefault();
 
     /// <summary>Bozuk veya desteklenmeyen dosyada null döner.</summary>
-    public static ImageSource? TryLoad(byte[]? data)
+    /// <param name="maxWidth">Daha geniş resim bu genişliğe küçültülür; küçük resim büyütülmez.</param>
+    public static ImageSource? TryLoad(byte[]? data, int maxWidth = 480)
     {
         if (data is null) return null;
         try
         {
+            var width = BitmapDecoder.Create(new MemoryStream(data), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0].PixelWidth;
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 480;
+            if (width > maxWidth) image.DecodePixelWidth = maxWidth;
             image.StreamSource = new MemoryStream(data);
             image.EndInit();
             image.Freeze();

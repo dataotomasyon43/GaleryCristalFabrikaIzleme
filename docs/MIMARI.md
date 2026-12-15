@@ -16,7 +16,7 @@ Arayüz PLC'ye hiç bağlanmaz. Servis, uygulama kapalıyken de veri toplar.
 | Communication | PLC sürücüleri, polling (Faz 2) | Core |
 | Historian | Örnekleme, özetleme (Faz 7) | Core |
 | Reporting | Excel, PDF (Faz 8) | Core |
-| Designer | Ekran tasarımcısı (Faz 4) | Core |
+| Designer | Gösterge çizimi, ekran görünümü ve tasarım yüzeyi | Core, Application |
 | Background | Veri toplayıcı (servis veya arka plan süreci) | Communication, Historian, Infrastructure |
 | App | WPF arayüzü | Application, Infrastructure |
 
@@ -83,6 +83,12 @@ Kaynak PLC değişse de aynı tag kullanılır, geçmiş kopmaz. Kaldırılan ö
 **Geçmişi olan tag ve PLC silinemez**, okunması kapatılır.
 
 **Siemens S7** kendi sürücüsüyle okunur (`S7Reader`, yalnızca Read Var). Snap7 sunucusuyla karşılaştırılarak denendi, gerçek CPU'da denenmedi.
+
+**Makine ekranları** `WidgetCatalog`'daki türlerden oluşur. Düzenleme mantığı (`ScreenEditor`) arayüzden bağımsızdır; her adım
+değişmez bir liste üretir, geri alma eski listeye döner. Çizim tek yerdedir (`WidgetPainter`), tasarımcı ve makine sayfası aynı çizimi kullanır.
+Ekran 1600x900 birimdir, monitöre orantılı sığar. Yayınlanan her tasarım yeni sürümdür, son 20 eski sürüm saklanır.
+
+**Yeni gösterge türü eklemek:** `WidgetCatalog.Definitions` içine bir satır, `WidgetPainter` içine bir çizim. Veritabanı değişmez.
 
 **Reddedilen blok bölünür.** PLC bir blok isteğini reddederse tag'ler tek tek okunur; yalnızca hatalı adres "okunamadı" olur.
 

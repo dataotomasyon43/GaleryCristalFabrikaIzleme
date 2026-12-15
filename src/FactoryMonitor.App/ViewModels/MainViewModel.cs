@@ -33,6 +33,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly IBrandingStore _brandingStore;
     private readonly CollectorLauncher _collector;
+    private readonly ScreenLoader _screens;
     private FactorySnapshot? _last;
 
     public BrandViewModel Brand { get; }
@@ -50,12 +51,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool IsSimulated { get; set; }
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
-        BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, ILogger<MainViewModel> logger)
+        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, ILogger<MainViewModel> logger)
     {
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine);
         _collector = collector;
+        _screens = screens;
 
         NavItem Planned(string title, string icon, string phase, string text)
         {
@@ -113,7 +115,13 @@ public sealed partial class MainViewModel : ObservableObject
                     if (ready) Brand.Current = await Task.Run(() => _brandingStore.LoadAsync(ct), ct);
                     else ShowDatabaseError(r.Message);
                 }
-                if (ready) Apply(await Task.Run(() => _dashboard.GetSnapshotAsync(ct), ct));
+                if (ready)
+                {
+                    Apply(await Task.Run(() => _dashboard.GetSnapshotAsync(ct), ct));
+                    await Task.Run(() => _screens.Service.RefreshAsync(ct), ct);
+                    if (CurrentPage is MachineDetailViewModel machine) await machine.RefreshScreenAsync();
+                    else await Task.Run(() => _screens.Service.ReadAsync([], ct), ct); // trend geçmişi birikmeye devam etsin
+                }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -151,6 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
         CollectorStatus = DataQuality.NoData;
         DatabaseError = message;
         if (_last is not null) Show(_last.AsStale());
+        (CurrentPage as MachineDetailViewModel)?.MarkStale();
     }
 
     private void Show(FactorySnapshot s)
@@ -177,7 +186,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var id = m.Machine.Id;
                 MachineItems.Add(new NavItem(m.Machine.Name, m.Machine.Icon,
                     () => _last?.Machines.FirstOrDefault(x => x.Machine.Id == id) is { } x
-                        ? new MachineDetailViewModel(DatabaseError is null ? x : x.AsStale()) : null)
+                        ? new MachineDetailViewModel(DatabaseError is null ? x : x.AsStale(), _screens) : null)
                 { MachineId = id, IsSelected = id == selected });
             }
             // Açık olan makine pasife alındıysa ana sayfaya dönülür.

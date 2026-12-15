@@ -56,3 +56,11 @@ public class WidgetProperty
     public required string Key { get; set; }
     public string? Value { get; set; }
 }
+
+/// <summary>Ekranlarda kullanılan resim. Aynı dosya bir kez saklanır.</summary>
+public class ScreenImage
+{
+    public int Id { get; set; }
+    public required string Hash { get; set; }
+    public required byte[] Data { get; set; }
+}

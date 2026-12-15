@@ -1107,6 +1107,34 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                     b.ToTable("roles", (string)null);
                 });
 
+            modelBuilder.Entity("FactoryMonitor.Core.Entities.ScreenImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_screen_images");
+
+                    b.HasIndex("Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_screen_images_hash");
+
+                    b.ToTable("screen_images", (string)null);
+                });
+
             modelBuilder.Entity("FactoryMonitor.Core.Entities.ScreenLayout", b =>
                 {
                     b.Property<int>("Id")

@@ -25,6 +25,15 @@ Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 4. **Enerji kaynakları** ve **Gaz sayaçları**: her ölçümün PLC'sini, adresini, veri tipini ve ölçeğini seçin
 5. Makinenin kendi çalışma biti varsa **Makine yönetimi > Çalışıyor bilgisi** alanından seçin
 
+## Makine ekranı tasarlama
+
+1. **Ayarlar > Ekran tasarımcısı > Tasarla**
+2. **Hazır ekran oluştur** ile başlayın veya soldan gösterge sürükleyin
+3. Göstergeye tıklayıp sağdan tag, başlık, renk ve alarm sınırlarını seçin
+4. **Önizleme** ile bakın, **Yayınla** ile makine sayfasına alın. Yayınlanana kadar makine ekranı değişmez
+
+Benzer makinelerde **Başka makineden kopyala** ekranı alır ve bağlantıları o makinenin adreslerine çevirir.
+
 ## Desteklenen PLC'ler
 
 | Model | Haberleşme | Adres örneği |

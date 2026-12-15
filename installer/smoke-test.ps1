@@ -99,6 +99,21 @@ if ($Mode -eq 'portable') {
     foreach ($page in 'Makine yönetimi', 'PLC bağlantıları', 'Tag yönetimi', 'Enerji kaynakları', 'Gaz sayaçları', 'Veri saklama', 'Ayar şifresi', 'Enerji kaynakları') {
         Click (Find $ae::NameProperty $page)
     }
+    # Ekran tasarımcısı: hazır ekran oluştur, yayınla, makine sayfasında gör
+    Click (Find $ae::NameProperty 'Ekran tasarımcısı')
+    Click (Find $ae::NameProperty 'Tasarla Feldspat')
+    $main = $window
+    $title = [System.Windows.Automation.PropertyCondition]::new($ae::NameProperty, 'Ekran tasarımcısı: Feldspat')
+    Wait-Until { $script:designer = $main.FindFirst('Descendants', $title); if (-not $script:designer) { $script:designer = $ae::RootElement.FindFirst('Children', $title) }; $script:designer } 20 'Tasarımcı penceresi açılmadı'
+    $window = $script:designer
+    Click (Find $ae::NameProperty 'Hazır ekran oluştur')
+    Click (Find $ae::NameProperty 'Yayınla')
+    $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Start-Sleep 2
+    $window = $main
+    if (-not (Find $ae::NameProperty 'Standart ekrana dön')) { throw 'Tasarlanan ekran yayınlanmadı' }
+    Click (Find $ae::NameProperty 'Feldspat')
+    Start-Sleep 3
     if (Select-String -Path "$data\logs\app-*.log" -Pattern '\[ERR\]' -Quiet) {
         Get-Content "$data\logs\app-*.log"
         throw 'Ayar sayfaları açılırken hata oluştu'

@@ -7,7 +7,7 @@ namespace FactoryMonitor.Infrastructure.Database.Configurations;
 internal sealed class DefinitionConfigurations :
     IEntityTypeConfiguration<Machine>, IEntityTypeConfiguration<PlcConnection>, IEntityTypeConfiguration<PlcTag>,
     IEntityTypeConfiguration<EnergyTagMapping>, IEntityTypeConfiguration<GasTagMapping>,
-    IEntityTypeConfiguration<ScreenLayout>, IEntityTypeConfiguration<WidgetProperty>,
+    IEntityTypeConfiguration<ScreenLayout>, IEntityTypeConfiguration<WidgetProperty>, IEntityTypeConfiguration<ScreenImage>,
     IEntityTypeConfiguration<ReportTemplate>, IEntityTypeConfiguration<User>, IEntityTypeConfiguration<Role>,
     IEntityTypeConfiguration<SystemSetting>, IEntityTypeConfiguration<MachineTagMapping>, IEntityTypeConfiguration<BrandAsset>, IEntityTypeConfiguration<CollectorCommand>
 {
@@ -47,6 +47,8 @@ internal sealed class DefinitionConfigurations :
         b.HasIndex(x => x.MachineId).IsUnique().HasFilter("status = 'Published'")
             .HasDatabaseName("ux_screen_layouts_published");
     }
+
+    public void Configure(EntityTypeBuilder<ScreenImage> b) => b.HasIndex(x => x.Hash).IsUnique();
 
     public void Configure(EntityTypeBuilder<WidgetProperty> b)
     {

@@ -8,8 +8,8 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <Company>MYG TECH</Company>
     <Product>MYG Factory Monitor</Product>
-    <!-- CI 0.4.<çalıştırma no> verir; yerel derleme 0.4.0 -->
-    <Version>0.4.0</Version>
+    <!-- CI 0.5.<çalıştırma no> verir; yerel derleme 0.5.0 -->
+    <Version>0.5.0</Version>
     <!-- WPF projeleri Windows dışındaki makinelerde (CI/Linux) de derlenebilsin -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>

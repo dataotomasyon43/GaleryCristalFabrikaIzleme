@@ -71,7 +71,7 @@ public sealed class DashboardService(IMonitorStore store, TimeProvider time) : I
 
     private static Reading ToReading(MappedLiveValue v, DateTime now) => ToReading(v.Live, v.Unit, v.Decimals, now);
 
-    private static Reading ToReading(LiveValue? live, string? unit, int decimals, DateTime now) => live is null
+    internal static Reading ToReading(LiveValue? live, string? unit, int decimals, DateTime now) => live is null
         ? new Reading(null, DataQuality.NoData, null, false, unit, decimals)
         : Reading.Evaluate(live.Value, live.Quality, live.ReadAtUtc, live.IsSimulated, unit, decimals, now, MaxValueAge);
 }

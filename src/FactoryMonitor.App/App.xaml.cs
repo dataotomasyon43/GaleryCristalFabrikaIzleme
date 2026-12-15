@@ -53,6 +53,8 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<BrandViewModel>();
         builder.Services.AddSingleton<BrandingSettingsViewModel>();
         builder.Services.AddSingleton<PlcSettingsViewModel>();
+        builder.Services.AddSingleton<ScreenLoader>();
+        builder.Services.AddSingleton<ScreenSettingsViewModel>();
         builder.Services.AddSingleton<UpdateViewModel>();
         builder.Services.AddSingleton<SettingsLockViewModel>();
         builder.Services.AddSingleton<ChangePasswordViewModel>();

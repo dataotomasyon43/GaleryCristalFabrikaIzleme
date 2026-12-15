@@ -1,7 +1,10 @@
+using FactoryMonitor.App.Services;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Models;
+using FactoryMonitor.Core.Screens;
+using FactoryMonitor.Designer;
 
 namespace FactoryMonitor.App.ViewModels;
 
@@ -90,7 +93,28 @@ public sealed partial class MachineDetailViewModel : PageViewModel
         ("Sayaç toplamı", EnergyMetric.Total, GasMetric.Total),
     ];
 
-    public MachineDetailViewModel(MachineSnapshot snapshot) : base(snapshot.Machine.Name) => Snapshot = snapshot;
+    private readonly ScreenLoader _screens;
+
+    public MachineDetailViewModel(MachineSnapshot snapshot, ScreenLoader screens) : base(snapshot.Machine.Name)
+    {
+        _screens = screens;
+        Snapshot = snapshot;
+    }
+
+    /// <summary>Yayınlanmış ekran tasarımı; yoksa standart ekran gösterilir.</summary>
+    [ObservableProperty] public partial IReadOnlyList<ScreenItem>? Screen { get; set; }
+    [ObservableProperty] public partial ScreenData ScreenData { get; set; } = ScreenData.Empty;
+
+    public override Task ActivateAsync() => RefreshScreenAsync();
+
+    public async Task RefreshScreenAsync()
+    {
+        var items = _screens.Service.Published(MachineId);
+        if (items is not null) ScreenData = await _screens.ReadAsync(MachineId, items, Snapshot);
+        Screen = items;
+    }
+
+    public void MarkStale() => ScreenData = ScreenData.AsStale();
 
     public int MachineId => Snapshot.Machine.Id;
 

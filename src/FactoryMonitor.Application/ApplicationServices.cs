@@ -1,3 +1,4 @@
+using FactoryMonitor.Application.Screens;
 using FactoryMonitor.Application.Services;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,8 @@ public static class ApplicationServices
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<ConfigurationService>();
+        services.AddSingleton<TrendHistory>();
+        services.AddSingleton<ScreenService>();
         foreach (var v in AssemblyScanner.FindValidatorsInAssembly(typeof(ApplicationServices).Assembly))
             services.AddSingleton(v.InterfaceType, v.ValidatorType);
         return services;

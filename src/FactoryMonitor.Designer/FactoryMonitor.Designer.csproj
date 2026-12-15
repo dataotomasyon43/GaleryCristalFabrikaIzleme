@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../FactoryMonitor.Core/FactoryMonitor.Core.csproj" />
+    <PackageReference Include="MahApps.Metro.IconPacks.Lucide" />
+    <ProjectReference Include="../FactoryMonitor.Application/FactoryMonitor.Application.csproj" />
   </ItemGroup>
 </Project>

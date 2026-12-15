@@ -16,6 +16,9 @@
       <conv:IconKindConverter x:Key="IconKind" />
       <conv:VisibleWhenConverter x:Key="VisibleWhen" />
       <conv:LocalTimeConverter x:Key="LocalTime" />
+      <conv:NotConverter x:Key="NotConverter" />
+      <conv:DirtyTextConverter x:Key="DirtyText" />
+      <conv:ThemeBrushConverter x:Key="ThemeBrush" />
       <conv:VerificationTextConverter x:Key="VerificationText" />
     </ResourceDictionary>
   </Application.Resources>

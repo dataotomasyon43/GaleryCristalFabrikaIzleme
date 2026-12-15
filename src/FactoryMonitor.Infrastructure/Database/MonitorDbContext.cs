@@ -23,6 +23,7 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
     public DbSet<ScreenWidget> ScreenWidgets => Set<ScreenWidget>();
     public DbSet<WidgetProperty> WidgetProperties => Set<WidgetProperty>();
     public DbSet<WidgetGroup> WidgetGroups => Set<WidgetGroup>();
+    public DbSet<ScreenImage> ScreenImages => Set<ScreenImage>();
     public DbSet<ReportTemplate> ReportTemplates => Set<ReportTemplate>();
     public DbSet<AlarmDefinition> AlarmDefinitions => Set<AlarmDefinition>();
     public DbSet<ShiftDefinition> ShiftDefinitions => Set<ShiftDefinition>();

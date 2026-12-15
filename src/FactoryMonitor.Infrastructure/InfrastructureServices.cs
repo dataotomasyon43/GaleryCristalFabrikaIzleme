@@ -26,6 +26,7 @@ public static class InfrastructureServices
         services.AddSingleton<ISettingsPassword, SettingsPassword>();
         services.AddSingleton<CollectorStore>();
         services.AddSingleton<IConfigurationStore, ConfigurationStore>();
+        services.AddSingleton<IScreenStore, ScreenStore>();
         services.AddSingleton<ICollectorStore>(sp => sp.GetRequiredService<CollectorStore>());
         services.AddSingleton<IConnectionStore>(sp => sp.GetRequiredService<CollectorStore>());
         services.AddSingleton<IBrandingStore>(sp =>
