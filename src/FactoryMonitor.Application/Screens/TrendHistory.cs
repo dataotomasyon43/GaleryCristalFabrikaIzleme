@@ -25,6 +25,18 @@ public sealed class TrendHistory
         }
     }
 
+    /// <summary>Kayıtlı geçmişi listenin başına ekler. Canlı okumalar korunur; zamanı mevcut ilk noktadan küçük olmayan örnekler alınmaz.</summary>
+    public void Seed(int tagId, IEnumerable<TrendPoint> points)
+    {
+        lock (_gate)
+        {
+            if (!_points.TryGetValue(tagId, out var list)) _points[tagId] = list = [];
+            var first = list.Count > 0 ? list[0].TimeUtc : DateTime.MaxValue;
+            var older = points.Where(p => p.TimeUtc < first).OrderBy(p => p.TimeUtc).DistinctBy(p => p.TimeUtc).ToList();
+            list.InsertRange(0, older);
+        }
+    }
+
     public IReadOnlyList<TrendPoint> Get(int tagId, DateTime sinceUtc)
     {
         lock (_gate) return _points.TryGetValue(tagId, out var list) ? [.. list.SkipWhile(p => p.TimeUtc < sinceUtc)] : [];

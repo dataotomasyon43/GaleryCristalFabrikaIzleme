@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
@@ -10,9 +11,10 @@ namespace FactoryMonitor.Application.Screens;
 /// <param name="Key">Makineden bağımsız anlam (enerji ölçümü veya tag adı); ekran başka makineye bununla taşınır.</param>
 public sealed record ScreenTag(int Id, string Key, string Label, string Group, string? Unit, bool IsBit);
 
-public sealed class ScreenService(IScreenStore store, IConfigurationStore configuration, TrendHistory trends, TimeProvider time)
+public sealed class ScreenService(IScreenStore store, IConfigurationStore configuration, IHistoryStore history, TrendHistory trends, TimeProvider time)
 {
     private Dictionary<int, (int LayoutId, IReadOnlyList<ScreenItem> Items)> _published = [];
+    private readonly ConcurrentDictionary<int, bool> _seeded = new();
 
     public IScreenStore Store => store;
     public TrendHistory Trends => trends;
@@ -38,6 +40,21 @@ public sealed class ScreenService(IScreenStore store, IConfigurationStore config
         var ids = list.SelectMany(i => i.TagIds()).Concat(trendTags).ToHashSet();
         if (ids.Count == 0) return new Dictionary<int, Reading>();
         var now = time.GetUtcNow().UtcDateTime;
+        foreach (var id in trendTags)
+        {
+            // İlk okumada son 4 saat kayıtlı örneklerden doldurulur; açılış sonrası boş grafik kalmaz.
+            if (!_seeded.TryAdd(id, true)) continue;
+            try
+            {
+                var stored = await history.GetTagHistoryAsync(id, now - TrendHistory.Length, ct);
+                trends.Seed(id, stored.Select(s => new TrendPoint(s.TimestampUtc, s.Value!.Value)));
+            }
+            catch
+            {
+                _seeded.TryRemove(id, out _);
+                throw;
+            }
+        }
         var readings = (await store.GetLiveAsync(ids, ct)).ToDictionary(t => t.TagId, t => DashboardService.ToReading(t.Live, t.Unit, t.Decimals, now));
         foreach (var id in trendTags) if (readings.TryGetValue(id, out var r)) trends.Record(id, r);
         return readings;

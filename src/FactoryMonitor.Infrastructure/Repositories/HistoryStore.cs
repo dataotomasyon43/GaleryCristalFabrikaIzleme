@@ -144,6 +144,15 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
         row.IsSimulated = false;
     }
 
+    public async Task<IReadOnlyList<TagSample>> GetTagHistoryAsync(int tagId, DateTime sinceUtc, CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.TagSamples.AsNoTracking()
+            .Where(s => s.TagId == tagId && s.TimestampUtc >= sinceUtc && s.Quality == DataQuality.Good && s.Value != null)
+            .OrderBy(s => s.TimestampUtc)
+            .ToListAsync(ct);
+    }
+
     public async Task RebuildDayAsync(Period day, CancellationToken ct = default)
     {
         await using var db = factory.CreateDbContext();

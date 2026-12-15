@@ -25,7 +25,7 @@ public sealed class ScreenStoreTests : IAsyncLifetime
         var factory = new MonitorDbContextFactory(Path.Combine(_dir, "t.db"));
         await new DatabaseManager(factory, new ConfigurationSeeder(NullLogger<ConfigurationSeeder>.Instance), NullLogger<DatabaseManager>.Instance).InitializeAsync(Ct);
         (_store, _config, _collector) = (new ScreenStore(factory), new ConfigurationStore(factory), new CollectorStore(factory));
-        _service = new ScreenService(_store, _config, new TrendHistory(), TimeProvider.System);
+        _service = new ScreenService(_store, _config, new HistoryStore(factory), new TrendHistory(), TimeProvider.System);
         var machines = await _config.GetMachinesAsync(Ct);
         (_machine, _other) = (machines.Single(m => m.Code == "FELDSPAT").Id, machines.Single(m => m.Code == "KIRICI").Id);
     }

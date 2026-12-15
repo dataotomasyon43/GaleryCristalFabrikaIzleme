@@ -1,3 +1,4 @@
+using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Time;
 
 namespace FactoryMonitor.Core.Interfaces;
@@ -22,4 +23,7 @@ public interface IHistoryStore
 
     /// <summary>Günün özetini o güne düşen saatlik satırların toplamından yeniden hesaplar.</summary>
     Task RebuildDayAsync(Period day, CancellationToken ct = default);
+
+    /// <summary>Tag'in sinceUtc'den sonraki geçerli (iyi kaliteli, değeri olan) örneklerini zaman sırasıyla döner.</summary>
+    Task<IReadOnlyList<TagSample>> GetTagHistoryAsync(int tagId, DateTime sinceUtc, CancellationToken ct = default);
 }

@@ -13,7 +13,8 @@ namespace FactoryMonitor.Designer;
 internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool isDesign)
 {
     private const double Pad = 14, TitleSize = 15;
-    private static readonly TimeSpan TrendGap = TimeSpan.FromSeconds(30);
+    // Kayıtlı örnekler dakikada bir yazılır; bu aralıktaki kopukluk çizgiyle birleştirilir.
+    private static readonly TimeSpan TrendGap = TimeSpan.FromSeconds(90);
 
     /// <summary>Tek bir göstergedeki hata ekranın kalanını etkilemez.</summary>
     public void Draw(DrawingContext target, ScreenItem item)

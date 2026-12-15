@@ -222,4 +222,16 @@ public class WidgetStateTests
         Assert.Equal([0d, 10d], h.Get(1, t).Select(p => p.Value));
         Assert.Single(h.Get(1, t.AddSeconds(1)));
     }
+
+    [Fact]
+    public void Seed_adds_older_points_in_order_without_duplicates()
+    {
+        var h = new TrendHistory();
+        var t = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
+        h.Record(1, new(5d, DataQuality.Good, t.AddMinutes(5), false, null, 0));
+        h.Seed(1, [new(t.AddMinutes(3), 3d), new(t, 0d), new(t.AddMinutes(2), 2d), new(t.AddMinutes(5), 99d), new(t.AddMinutes(1), 1d), new(t, 0d)]);
+        Assert.Equal([0d, 1d, 2d, 3d, 5d], h.Get(1, t).Select(p => p.Value));
+        h.Seed(1, [new(t, 0d), new(t.AddMinutes(1), 1d)]);
+        Assert.Equal([0d, 1d, 2d, 3d, 5d], h.Get(1, t).Select(p => p.Value));
+    }
 }
