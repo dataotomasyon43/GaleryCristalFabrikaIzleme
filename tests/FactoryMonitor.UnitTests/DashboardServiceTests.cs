@@ -16,7 +16,7 @@ public class DashboardServiceTests
             new LiveValue { Value = value, Quality = q, ReadAtUtc = Now.AddSeconds(-age), IsSimulated = simulated });
 
     private static Task<FactorySnapshot> Snapshot(DateTime? heartbeat, params MappedLiveValue[] values) =>
-        new DashboardService(new FakeStore(heartbeat, values), new FixedTime()).GetSnapshotAsync(TestContext.Current.CancellationToken);
+        new DashboardService(new FakeStore(heartbeat, values, []), new FixedTime()).GetSnapshotAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(1, MachineRunState.Running)]
@@ -70,18 +70,34 @@ public class DashboardServiceTests
         Assert.False(s.IsCollectorAlive);
     }
 
+    [Fact]
+    public async Task Machine_own_bit_wins_and_current_is_the_fallback()
+    {
+        MachineTagValue Own(double value, int age) => new(1, 5, "Çalışıyor", "M100", TagDataType.Bool, null, 0, true,
+            new LiveValue { Value = value, Quality = DataQuality.Good, ReadAtUtc = Now.AddSeconds(-age) });
+        async Task<MachineSnapshot> Get(MachineTagValue own) =>
+            (await new DashboardService(new FakeStore(null, [Value(1, EnergyMetric.RunningByCurrent, 1)], [own]), new FixedTime())
+                .GetSnapshotAsync(TestContext.Current.CancellationToken)).Machines[0];
+
+        var fresh = await Get(Own(0, 1));
+        Assert.Equal((MachineRunState.Stopped, DataQuality.Good), (fresh.RunState, fresh.MachineLink));
+        Assert.Equal("Çalışıyor", Assert.Single(fresh.Process).Name);
+        var stale = await Get(Own(0, 60));
+        Assert.Equal((MachineRunState.Running, DataQuality.Stale), (stale.RunState, stale.MachineLink));
+    }
+
     private sealed class FixedTime : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(Now);
     }
 
-    private sealed class FakeStore(DateTime? heartbeat, MappedLiveValue[] values) : IMonitorStore
+    private sealed class FakeStore(DateTime? heartbeat, MappedLiveValue[] values, MachineTagValue[] tags) : IMonitorStore
     {
         public Task<IReadOnlyList<MachineInfo>> GetActiveMachinesAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<MachineInfo>>([new(1, "A", "A", "Cog", false, false), new(2, "B", "B", "Cog", false, false)]);
+            Task.FromResult<IReadOnlyList<MachineInfo>>([new(1, "A", "A", "Cog", false, true), new(2, "B", "B", "Cog", false, false)]);
         public Task<IReadOnlyList<MappedLiveValue>> GetLiveValuesAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<MappedLiveValue>>(values);
-        public Task<IReadOnlyList<TagRow>> GetTagsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<TagRow>>([]);
+        public Task<IReadOnlyList<MachineTagValue>> GetMachineTagsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<MachineTagValue>>(tags);
         public Task<DateTime?> GetCollectorHeartbeatAsync(CancellationToken ct) => Task.FromResult(heartbeat);
     }
 }

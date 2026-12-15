@@ -1,7 +1,7 @@
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
 
-namespace FactoryMonitor.Communication.DataTypes;
+namespace FactoryMonitor.Core.Plc;
 
 public static class RegisterDecoder
 {

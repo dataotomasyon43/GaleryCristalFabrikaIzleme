@@ -23,7 +23,9 @@ public static class PlantSimulator
                 { Energy: { } e } => machines.Sum(id => Energy(e, id, nowUtc)),
                 { Gas: { } g, MachineId: { } id } => Hours(g.ToString(), nowUtc) * GasRate(id),
                 { Gas: { } g } => withGas.Sum(id => Hours(g.ToString(), nowUtc) * GasRate(id)),
-                _ => null,
+                // Makine PLC'sinin proses değerleri
+                { Tag.DataType: TagDataType.Bool } => 1,
+                _ => 50 + 10 * Math.Sin(nowUtc.TimeOfDay.TotalSeconds / 11 + b.Tag.Id),
             };
             if (value is { } v)
                 values.Add(new LiveValue { TagId = b.Tag.Id, Value = v, Quality = DataQuality.Good, ReadAtUtc = nowUtc, IsSimulated = true });

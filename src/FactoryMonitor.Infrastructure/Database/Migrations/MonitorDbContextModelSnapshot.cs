@@ -754,6 +754,40 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                     b.ToTable("machine_events", (string)null);
                 });
 
+            modelBuilder.Entity("FactoryMonitor.Core.Entities.MachineTagMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<int>("MachineId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("role");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("tag_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_machine_tag_mappings");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_machine_tag_mappings_tag_id");
+
+                    b.HasIndex("MachineId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ix_machine_tag_mappings_machine_id_role");
+
+                    b.ToTable("machine_tag_mappings", (string)null);
+                });
+
             modelBuilder.Entity("FactoryMonitor.Core.Entities.MonthlyAggregate", b =>
                 {
                     b.Property<long>("Id")
@@ -1670,6 +1704,27 @@ namespace FactoryMonitor.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_machine_events_machines_machine_id");
 
                     b.Navigation("Machine");
+                });
+
+            modelBuilder.Entity("FactoryMonitor.Core.Entities.MachineTagMapping", b =>
+                {
+                    b.HasOne("FactoryMonitor.Core.Entities.Machine", "Machine")
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_machine_tag_mappings_machines_machine_id");
+
+                    b.HasOne("FactoryMonitor.Core.Entities.PlcTag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_machine_tag_mappings_plc_tags_tag_id");
+
+                    b.Navigation("Machine");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("FactoryMonitor.Core.Entities.MonthlyAggregate", b =>

@@ -95,7 +95,7 @@ public sealed partial class MachineDetailViewModel : PageViewModel
     public int MachineId => Snapshot.Machine.Id;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PeriodRows), nameof(PhaseRows), nameof(AverageCurrent), nameof(RunThreshold), nameof(Power))]
+    [NotifyPropertyChangedFor(nameof(PeriodRows), nameof(PhaseRows), nameof(AverageCurrent), nameof(RunThreshold), nameof(Power), nameof(HasProcess))]
     public partial MachineSnapshot Snapshot { get; set; }
 
     public IReadOnlyList<PeriodRow> PeriodRows => [.. Periods.Select(p => new PeriodRow(p.Label, Snapshot[p.E], Snapshot[p.G]))];
@@ -106,6 +106,7 @@ public sealed partial class MachineDetailViewModel : PageViewModel
         new("Gerilim", Snapshot[EnergyMetric.VoltageL1], Snapshot[EnergyMetric.VoltageL2], Snapshot[EnergyMetric.VoltageL3]),
     ];
 
+    public bool HasProcess => Snapshot.Process.Count > 0;
     public Reading AverageCurrent => Snapshot[EnergyMetric.CurrentAverage];
     public Reading RunThreshold => Snapshot[EnergyMetric.RunThresholdCurrent];
     public Reading Power => Snapshot[EnergyMetric.ActivePower];

@@ -40,13 +40,18 @@ public sealed class MonitorStore(IDbContextFactory<MonitorDbContext> factory) : 
         return [.. energy, .. gas];
     }
 
-    public async Task<IReadOnlyList<TagRow>> GetTagsAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<MachineTagValue>> GetMachineTagsAsync(CancellationToken ct = default)
     {
         await using var db = factory.CreateDbContext();
-        var rows = await db.PlcTags.AsNoTracking().OrderBy(t => t.Id)
-            .Select(t => new { Connection = t.Connection!.Name, t.Name, t.Address, t.DataType, t.Scale, t.Unit, t.Verification, t.Description })
+        return await (
+            from t in db.PlcTags.AsNoTracking()
+            where t.IsActive && t.Connection!.IsEnabled && t.Connection.MachineId != null
+            join l in db.LiveValues.AsNoTracking() on t.Id equals l.TagId into live
+            from l in live.DefaultIfEmpty()
+            orderby t.Id
+            select new MachineTagValue(t.Connection!.MachineId!.Value, t.Id, t.Name, t.Address, t.DataType, t.Unit, t.Decimals,
+                db.MachineTagMappings.Any(m => m.TagId == t.Id && m.Role == MachineTagRole.Running), l))
             .ToListAsync(ct);
-        return [.. rows.Select(t => new TagRow(t.Connection, t.Name, t.Address, t.DataType, t.Scale, t.Unit, t.Verification, t.Description))];
     }
 
     public async Task<DateTime?> GetCollectorHeartbeatAsync(CancellationToken ct = default)

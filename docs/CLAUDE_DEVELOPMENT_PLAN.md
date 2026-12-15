@@ -4,11 +4,11 @@
 |---|---|---|
 | 1 | Solution, tema, ana pencere, navigasyon, SQLite, EF Core | Tamam |
 | 2 | Modbus TCP sürücüsü, blok okuma, veri dönüşümü, bağlantı durumu, canlı veri, işaretli simülatör, marka ayarları | Yazıldı, gerçek PLC testi bekliyor |
-| 3 | Makine, PLC, tag, enerji eşleştirme düzenleme ekranları | Sırada |
-| 4 | Ekran tasarımcısı | |
+| 3 | Makine, PLC, tag, enerji eşleştirme düzenleme ekranları | Tamam |
+| 4 | Ekran tasarımcısı | Sırada |
 | 5 | Ana sayfa grafikleri, KPI düzeni | |
 | 6 | Dinamik makine ekranları | |
-| 7 | Örnekleme, özetler, taşma ve eksik veri yönetimi, ham örnekler için saklama süresi (SQLite dosyası sınırsız büyümemeli) | |
+| 7 | Olay geçmişi ekranı (önce: ayar değişince bütün PLC okumaları yeniden başlıyor ve fazladan "bağlandı" olayı yazılıyor, yalnızca değişen PLC yeniden başlatılmalı), örnekleme, özetler, taşma ve eksik veri yönetimi, ham örnekler için saklama süresi (SQLite dosyası sınırsız büyümemeli) | |
 | 8 | Excel, PDF, yazdırma, şablonlar | |
 | 9 | Alarm, duruş, ton başına enerji, maliyet, vardiya, kullanıcılar (marka ayarı yalnızca yöneticiye açılacak) | |
 | 10 | Uzun süreli test, yedekleme, kurulum paketi | |

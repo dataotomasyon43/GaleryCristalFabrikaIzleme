@@ -2,6 +2,7 @@ using System.Net;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Models;
+using FactoryMonitor.Core.Plc;
 using FluentValidation;
 
 namespace FactoryMonitor.Application.Validators;
@@ -38,6 +39,15 @@ public sealed class PlcTagValidator : AbstractValidator<PlcTag>
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(120).WithName("Tag adı");
         RuleFor(x => x.Address).NotEmpty().MaximumLength(32).WithName("PLC adresi");
+        RuleFor(x => x).Custom((tag, context) =>
+        {
+            if (tag.Connection is not { } c || string.IsNullOrWhiteSpace(tag.Address)) return;
+            if (!ModbusAddress.TryParse(c.Family, tag.Address, out var address))
+                context.AddFailure("Address", $"\"{tag.Address}\" bu PLC için geçerli bir adres değil.");
+            else if (address.IsBit && tag.DataType != TagDataType.Bool)
+                context.AddFailure("DataType", "Bit adresinin veri tipi Bool olmalıdır.");
+        });
+        RuleFor(x => x.Offset).Must(double.IsFinite).WithName("Offset");
         RuleFor(x => x.Scale).NotEqual(0).Must(double.IsFinite).WithName("Ölçek");
         RuleFor(x => x.Decimals).InclusiveBetween(0, 6).WithName("Ondalık basamak");
     }

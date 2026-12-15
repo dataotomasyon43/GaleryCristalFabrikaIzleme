@@ -12,6 +12,7 @@ public static class ApplicationServices
         ValidatorOptions.Global.LanguageManager.Culture = new("tr");
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IDashboardService, DashboardService>();
+        services.AddSingleton<ConfigurationService>();
         foreach (var v in AssemblyScanner.FindValidatorsInAssembly(typeof(ApplicationServices).Assembly))
             services.AddSingleton(v.InterfaceType, v.ValidatorType);
         return services;

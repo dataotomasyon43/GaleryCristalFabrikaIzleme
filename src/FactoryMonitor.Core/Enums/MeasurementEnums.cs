@@ -31,6 +31,8 @@ public enum GasMetric
     SinceLastStart, PreviousRun,
 }
 
+public enum MachineTagRole { Running }
+
 public enum AggregateMetric { ElectricityKwh, GasM3, ProductionTon, RunSeconds }
 
 /// <summary>Özetin kaynağı: PLC'nin hazır değeri mi, PC'nin sayaç farkından hesabı mı.</summary>

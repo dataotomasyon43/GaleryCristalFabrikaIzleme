@@ -96,7 +96,13 @@ if ($Mode -eq 'portable') {
     Click (Find $ae::NameProperty 'Ayarlar')
     if (Find $ae::NameProperty 'PLC bağlantıları') { throw 'Ayarlardan çıkınca yeniden kilitlenmedi' }
     Enter '1234'
-    Click (Find $ae::NameProperty 'Ayar şifresi')
+    foreach ($page in 'Makine yönetimi', 'PLC bağlantıları', 'Tag yönetimi', 'Enerji kaynakları', 'Gaz sayaçları', 'Veri saklama', 'Ayar şifresi', 'Enerji kaynakları') {
+        Click (Find $ae::NameProperty $page)
+    }
+    if (Select-String -Path "$data\logs\app-*.log" -Pattern '\[ERR\]' -Quiet) {
+        Get-Content "$data\logs\app-*.log"
+        throw 'Ayar sayfaları açılırken hata oluştu'
+    }
     'Ayar şifresi denemesi başarılı'
 }
 

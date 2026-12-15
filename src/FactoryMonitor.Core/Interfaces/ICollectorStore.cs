@@ -20,8 +20,6 @@ public interface ICollectorStore
 /// <summary>PLC ayar ekranının deposu.</summary>
 public interface IConnectionStore
 {
-    Task<PlcConnection?> GetEnergyConnectionAsync(CancellationToken ct = default);
-    Task SaveConnectionAsync(PlcConnection connection, CancellationToken ct = default);
     Task<bool> GetSimulationAsync(CancellationToken ct = default);
     Task SetSimulationAsync(bool enabled, CancellationToken ct = default);
     /// <summary>İsteği servise iletir; süre dolarsa null döner.</summary>

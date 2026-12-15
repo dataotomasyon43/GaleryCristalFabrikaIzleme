@@ -36,8 +36,8 @@ public sealed class VerificationTextConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        TagVerification.VerifiedOnSite => "Sahada doğrulandı",
-        TagVerification.FromProjectFiles => "Proje dosyasından",
+        TagVerification.VerifiedOnSite => "Doğrulandı",
+        TagVerification.FromProjectFiles => "Proje dosyası",
         _ => "Doğrulanmadı",
     };
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();

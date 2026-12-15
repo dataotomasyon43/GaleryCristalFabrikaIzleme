@@ -75,6 +75,13 @@ Ayar değişiklikleri 5 saniye içinde, servis yeniden başlatılmadan uygulanı
 doğrulanır ve normal kullanıcının yazamadığı program klasöründe tutulur. Arayüz ile servis veri klasöründeki `update`
 dosyalarıyla haberleşir; oradan adres veya dosya yolu okunmaz.
 
+**Enerji eşleştirmesi adresle yapılır.** Kullanıcı ölçümün yanına adresi yazar; tag, `MetricCatalog`'daki ölçek ve birimle
+kendiliğinden oluşur. Kaldırılan ölçümün tag'i silinmez, yalnızca okunmaz.
+
+**Makinenin kendi çalışma biti önceliklidir** (`machine_tag_mappings`). Tanımlı değilse veya okunamıyorsa akımdan türetilen bit kullanılır.
+
+**Geçmişi olan tag ve PLC silinemez**, okunması kapatılır.
+
 ## Tema
 
 `Themes/Colors.xaml` tek renk kaynağıdır. Sözlükler `App.xaml` içinde sırayla yüklenir; iç içe birleştirme

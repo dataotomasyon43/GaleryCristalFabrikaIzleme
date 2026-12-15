@@ -1,86 +1,142 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Entities;
+using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
-using FluentValidation;
 using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
 
 public sealed record RawInterpretation(string Label, string Value);
 
-public sealed partial class PlcSettingsViewModel(
-    IConnectionStore store, IValidator<PlcConnection> validator, ILogger<PlcSettingsViewModel> logger) : PageViewModel("PLC bağlantıları")
+public sealed partial class PlcSettingsViewModel(ConfigurationService service, IConnectionStore remote, ILogger<PlcSettingsViewModel> logger)
+    : EditorViewModel("PLC bağlantıları", logger)
 {
-    private PlcConnection? _connection;
+    private bool _loading;
 
+    [ObservableProperty] public partial IReadOnlyList<PlcConnection> Connections { get; set; } = [];
+    [ObservableProperty] public partial PlcConnection? Selected { get; set; }
+    [ObservableProperty] public partial bool IsMachineConnection { get; set; }
+    [ObservableProperty] public partial bool CanDelete { get; set; }
+
+    [ObservableProperty] public partial string Name { get; set; } = "";
+    [ObservableProperty] public partial IReadOnlyList<Machine> Machines { get; set; } = [];
+    [ObservableProperty] public partial Machine? Machine { get; set; }
+    [ObservableProperty] public partial Option<PlcFamily> Family { get; set; } = FamilyOptions[0];
     [ObservableProperty] public partial string IpAddress { get; set; } = "";
     [ObservableProperty] public partial string Port { get; set; } = "502";
     [ObservableProperty] public partial string UnitId { get; set; } = "1";
     [ObservableProperty] public partial string TimeoutMs { get; set; } = "1500";
     [ObservableProperty] public partial bool IsEnabled { get; set; }
-    [ObservableProperty] public partial bool IsSimulation { get; set; }
-    [ObservableProperty] public partial string? Message { get; set; }
-    [ObservableProperty] public partial bool IsError { get; set; }
 
+    [ObservableProperty] public partial bool IsSimulation { get; set; }
     [ObservableProperty] public partial string TestAddress { get; set; } = "D21000";
     [ObservableProperty] public partial string? TestMessage { get; set; }
     [ObservableProperty] public partial bool IsTestError { get; set; }
     [ObservableProperty] public partial IReadOnlyList<RawInterpretation> Interpretations { get; set; } = [];
 
-    public override Task ActivateAsync() => GuardAsync(async () =>
+    private static readonly Option<PlcFamily>[] FamilyOptions =
+    [
+        new("Delta AS serisi", PlcFamily.DeltaAs), new("Delta DVP serisi", PlcFamily.DeltaDvp), new("Diğer (Modbus adresiyle)", PlcFamily.GenericModbus),
+    ];
+    public IReadOnlyList<Option<PlcFamily>> Families => FamilyOptions;
+
+    public string AddressHint => Family.Value switch
     {
-        _connection = await Task.Run(() => store.GetEnergyConnectionAsync());
-        IsSimulation = await Task.Run(() => store.GetSimulationAsync());
-        if (_connection is not { } c) return;
-        (IpAddress, Port, UnitId, TimeoutMs) = (c.IpAddress ?? "", c.Port.ToString(), c.UnitId.ToString(), c.TimeoutMs.ToString());
-        IsEnabled = c.IsEnabled;
-        (Message, IsError) = (null, false);
-    });
+        PlcFamily.DeltaAs => "Örnek adresler: D21000, M0, X0.4",
+        PlcFamily.DeltaDvp => "Örnek adresler: D500, M100, X10",
+        _ => "Örnek adresler: HR100 (holding), IR100 (input), C10 (coil), DI10. Sıfırdan başlar.",
+    };
+
+    partial void OnFamilyChanged(Option<PlcFamily> value) => OnPropertyChanged(nameof(AddressHint));
+
+    public override Task ActivateAsync() => GuardAsync(() => ReloadAsync(Selected?.Id));
+
+    private async Task ReloadAsync(int? select)
+    {
+        var (connections, machines, simulation) = await Task.Run(async () =>
+            (await service.Store.GetConnectionsAsync(), await service.Store.GetMachinesAsync(), await remote.GetSimulationAsync()));
+        _loading = true;
+        (Connections, Machines, IsSimulation) = (connections, machines, simulation);
+        _loading = false;
+        Selected = connections.FirstOrDefault(c => c.Id == select) ?? connections.FirstOrDefault();
+    }
+
+    partial void OnSelectedChanged(PlcConnection? value)
+    {
+        if (value is not null) Load(value);
+    }
+
+    private void Load(PlcConnection c)
+    {
+        IsMachineConnection = c.Role == ConnectionRole.Machine;
+        CanDelete = IsMachineConnection && c.Id != 0;
+        (Name, IpAddress, Port, UnitId, TimeoutMs, IsEnabled) =
+            (c.Name, c.IpAddress ?? "", c.Port.ToString(), c.UnitId.ToString(), c.TimeoutMs.ToString(), c.IsEnabled);
+        Machine = Machines.FirstOrDefault(m => m.Id == c.MachineId);
+        Family = FamilyOptions.First(f => f.Value == c.Family);
+        TestAddress = IsMachineConnection ? "D0" : "D21000";
+        (TestMessage, Interpretations, IsConfirmingDelete) = (null, [], false);
+        Show(null);
+    }
+
+    partial void OnMachineChanged(Machine? value)
+    {
+        if (Selected is null && value is not null && (Name.Length == 0 || Name.EndsWith(" PLC", StringComparison.Ordinal))) Name = value.Name + " PLC";
+    }
+
+    [RelayCommand]
+    private void New()
+    {
+        Selected = null;
+        Load(new PlcConnection { Name = "", Role = ConnectionRole.Machine, Family = PlcFamily.DeltaDvp });
+    }
 
     [RelayCommand]
     private Task SaveAsync() => GuardAsync(async () =>
     {
-        if (Apply(IsEnabled) is not { } error)
-        {
-            await Task.Run(() => store.SaveConnectionAsync(_connection!));
-            await Task.Run(() => store.SetSimulationAsync(IsSimulation));
-            (Message, IsError) = ("Kaydedildi. Birkaç saniye içinde uygulanır.", false);
-        }
-        else (Message, IsError) = (error, true);
+        if (Draft(IsEnabled) is not { } c) return;
+        var isNew = c.Id == 0;
+        if (await Task.Run(() => service.SaveConnectionAsync(c)) is { } error) { Show(error, true); return; }
+        await ReloadAsync(c.Id);
+        Show(isNew ? "Bağlantı eklendi. Okunacak adresleri Tag yönetimi ekranından girin." : "Kaydedildi. Birkaç saniye içinde uygulanır.");
     });
 
-    /// <summary>Bağlantıyı kaydetmeden dener. Okumayı servis yapar; arayüz PLC'ye bağlanmaz.</summary>
     [RelayCommand]
-    private async Task TestAsync()
+    private Task DeleteAsync() => GuardAsync(async () =>
+    {
+        if (Selected is not { } c) return;
+        if (!IsConfirmingDelete) { IsConfirmingDelete = true; Show("Bağlantı ve tag'leri silinecek. Onaylamak için tekrar basın.", true); return; }
+        IsConfirmingDelete = false;
+        if (!await Task.Run(() => service.Store.DeleteConnectionAsync(c.Id)))
+        {
+            Show("Bu PLC'nin geçmiş kaydı var, silinemez. Veri okumayı kapatabilirsiniz.", true);
+            return;
+        }
+        Selected = null;
+        await ReloadAsync(null);
+        Show($"\"{c.Name}\" silindi.");
+    });
+
+    partial void OnIsSimulationChanged(bool value)
+    {
+        if (!_loading) _ = GuardAsync(() => Task.Run(() => remote.SetSimulationAsync(value)));
+    }
+
+    /// <summary>Bağlantıyı kaydetmeden dener. Okumayı toplayıcı yapar; arayüz PLC'ye bağlanmaz.</summary>
+    [RelayCommand]
+    private Task TestAsync() => GuardAsync(async () =>
     {
         Interpretations = [];
-        var enabled = _connection?.IsEnabled ?? false;
-        var error = Apply(enabled: true);
-        if (_connection is { } c) c.IsEnabled = enabled;
-        if (error is not null) { (TestMessage, IsTestError) = (error, true); return; }
-
+        if (Draft(enabled: true) is not { } c) return;
+        if (string.IsNullOrEmpty(c.IpAddress)) { (TestMessage, IsTestError) = ("Önce IP adresini girin.", true); return; }
         (TestMessage, IsTestError) = ("Okunuyor…", false);
-        var request = new RawReadRequest(_connection!.IpAddress!, _connection.Port, _connection.UnitId, _connection.Family,
-            _connection.TimeoutMs, TestAddress.Trim());
-        try
-        {
-            var result = await Task.Run(() => store.ReadRawAsync(request, TimeSpan.FromMilliseconds(request.TimeoutMs * 2 + 5000)));
-            if (result is null) (TestMessage, IsTestError) = ("Veri toplama yanıt vermedi. Üstteki Veri toplama göstergesini kontrol edin.", true);
-            else if (!result.Success) (TestMessage, IsTestError) = (result.Error, true);
-            else
-            {
-                (TestMessage, IsTestError) = ("PLC yanıt verdi. HMI'daki değerle eşleşen satır doğru biçimdir.", false);
-                Interpretations = Interpret(result);
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Deneme okuması yapılamadı");
-            (TestMessage, IsTestError) = ("Veritabanına ulaşılamadı.", true);
-        }
-    }
+        var (result, error) = await remote.TestAsync(c, TestAddress, 2);
+        (TestMessage, IsTestError) = (error ?? "PLC yanıt verdi. HMI'daki değerle eşleşen satır doğru biçimdir.", error is not null);
+        if (result is not null) Interpretations = Interpret(result);
+    });
 
     internal static IReadOnlyList<RawInterpretation> Interpret(RawReadResult r)
     {
@@ -99,25 +155,30 @@ public sealed partial class PlcSettingsViewModel(
         ];
     }
 
-    /// <summary>Formu doğrulayıp bağlantıya yazar; hata varsa metnini döndürür.</summary>
-    private string? Apply(bool enabled)
+    private PlcConnection? Draft(bool enabled)
     {
-        if (_connection is not { } c) return "Bağlantı tanımı okunamadı. Veritabanını kontrol edin.";
-        if (!byte.TryParse(UnitId, out var unit)) return "Unit ID 0 ile 255 arasında olmalıdır.";
-        c.IpAddress = string.IsNullOrWhiteSpace(IpAddress) ? null : IpAddress.Trim();
-        c.Port = int.TryParse(Port, out var p) ? p : 0;
-        c.TimeoutMs = int.TryParse(TimeoutMs, out var t) ? t : 0;
-        (c.UnitId, c.IsEnabled) = (unit, enabled);
-        return validator.Validate(c) is { IsValid: false } r ? r.Errors[0].ErrorMessage : null;
-    }
-
-    private async Task GuardAsync(Func<Task> action)
-    {
-        try { await action(); }
-        catch (Exception ex)
+        if (!byte.TryParse(UnitId, out var unit)) { Show("Unit ID 0 ile 255 arasında olmalıdır.", true); return null; }
+        return new PlcConnection
         {
-            logger.LogError(ex, "PLC ayarı işlenemedi");
-            (Message, IsError) = ("Veritabanına ulaşılamadı.", true);
-        }
+            Id = Selected?.Id ?? 0, Name = Name.Trim(), Role = Selected?.Role ?? ConnectionRole.Machine,
+            MachineId = IsMachineConnection ? Machine?.Id : null, Family = Family.Value, Protocol = PlcProtocol.ModbusTcp,
+            IpAddress = string.IsNullOrWhiteSpace(IpAddress) ? null : IpAddress.Trim(), Port = int.TryParse(Port, out var p) ? p : 0, UnitId = unit,
+            TimeoutMs = int.TryParse(TimeoutMs, out var t) ? t : 0, ReconnectDelayMs = Selected?.ReconnectDelayMs ?? 5000, IsEnabled = enabled,
+        };
+    }
+}
+
+internal static class RemoteReadExtensions
+{
+    public static async Task<(RawReadResult? Result, string? Error)> TestAsync(this IConnectionStore store, PlcConnection c, string address, int count)
+    {
+        var request = new RawReadRequest(c.IpAddress!, c.Port, c.UnitId, c.Family, c.TimeoutMs, address.Trim(), count);
+        var result = await Task.Run(() => store.ReadRawAsync(request, TimeSpan.FromMilliseconds(Math.Max(request.TimeoutMs, 0) * 2 + 5000)));
+        return result switch
+        {
+            null => (null, "Veri toplama yanıt vermedi. Üstteki Veri toplama göstergesini kontrol edin."),
+            { Success: false } => (null, result.Error),
+            _ => (result, null),
+        };
     }
 }

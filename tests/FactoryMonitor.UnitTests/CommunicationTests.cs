@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
-using FactoryMonitor.Communication.Addressing;
-using FactoryMonitor.Communication.DataTypes;
+using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Communication.Polling;
 using FactoryMonitor.Communication.Simulation;

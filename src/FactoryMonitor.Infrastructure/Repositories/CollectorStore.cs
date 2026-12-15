@@ -108,19 +108,6 @@ public sealed class CollectorStore(IDbContextFactory<MonitorDbContext> factory) 
             .SetProperty(c => c.CompletedAtUtc, DateTime.UtcNow).SetProperty(c => c.ResultJson, json), ct);
     }
 
-    public async Task<PlcConnection?> GetEnergyConnectionAsync(CancellationToken ct = default)
-    {
-        await using var db = factory.CreateDbContext();
-        return await db.PlcConnections.AsNoTracking().OrderBy(c => c.Id).FirstOrDefaultAsync(c => c.Role == ConnectionRole.Energy, ct);
-    }
-
-    public async Task SaveConnectionAsync(PlcConnection connection, CancellationToken ct = default)
-    {
-        await using var db = factory.CreateDbContext();
-        db.Entry(connection).State = EntityState.Modified;
-        await db.SaveChangesAsync(ct);
-    }
-
     public async Task<bool> GetSimulationAsync(CancellationToken ct = default)
     {
         await using var db = factory.CreateDbContext();

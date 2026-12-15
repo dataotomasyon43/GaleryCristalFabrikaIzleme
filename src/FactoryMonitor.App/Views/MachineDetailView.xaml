@@ -81,6 +81,23 @@
               <c:ReadingDisplay Label="Çalışma eşiği" Reading="{Binding RunThreshold}" />
             </c:AdaptiveGrid>
           </Border>
+          <Border Style="{StaticResource Panel}" Padding="20,16" Margin="0,16,0,0" Visibility="{Binding HasProcess, Converter={StaticResource VisibleWhen}}">
+            <StackPanel>
+              <TextBlock Text="Makine PLC'si" Style="{StaticResource SubtitleText}" Margin="0,0,0,8" />
+              <ItemsControl ItemsSource="{Binding Snapshot.Process}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                      <DockPanel>
+                        <c:ReadingDisplay DockPanel.Dock="Right" Reading="{Binding Reading}" IsBit="{Binding IsBit}" Style="{StaticResource Cell}" />
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Grid>
     </StackPanel>

@@ -17,6 +17,14 @@ Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases 
 İnternet varsa yeni sürüm programın içinden kurulur. İnternetsiz PC'de yeni Setup dosyası eskisinin üzerine çalıştırılır.
 Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 
+## Yeni makine ekleme
+
+1. **Ayarlar > Makine yönetimi > Makine ekle**: ad ve simge
+2. **PLC bağlantıları > Makine PLC'si ekle**: makine, PLC modeli, IP. "Oku" ile deneyin
+3. **Tag yönetimi**: o PLC'yi seçip okunacak adresleri ekleyin
+4. **Enerji kaynakları** ve **Gaz sayaçları**: merkezi PLC'deki adresleri yazın
+5. Makinenin kendi çalışma biti varsa **Makine yönetimi > Çalışıyor bilgisi** alanından seçin
+
 Ayarlar bölümü şifreyle açılır ve **Ayarlar > Ayar şifresi** ekranından değiştirilir.
 
 ## Geliştirme ortamında çalıştırma

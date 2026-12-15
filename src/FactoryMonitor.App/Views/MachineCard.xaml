@@ -9,10 +9,10 @@
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-        <c:ReadingDisplay Label="Bugün elektrik" Reading="{Binding Today}" Decimals="1" FontSize="24" />
-        <c:ReadingDisplay Grid.Column="1" Label="Bugün gaz" Reading="{Binding GasToday}" Decimals="1" FontSize="24"
+        <c:ReadingDisplay Label="Bugün elektrik" Reading="{Binding Today}" FallbackUnit="kWh" Decimals="1" FontSize="24" />
+        <c:ReadingDisplay Grid.Column="1" Label="Bugün gaz" Reading="{Binding GasToday}" FallbackUnit="m³" Decimals="1" FontSize="24"
                           Visibility="{Binding Snapshot.Machine.HasGasMeter, Converter={StaticResource VisibleWhen}}" />
-        <c:ReadingDisplay Grid.Row="1" Label="Bu saat" Reading="{Binding CurrentHour}" Decimals="1" FontSize="16" Margin="0,12,0,0" />
+        <c:ReadingDisplay Grid.Row="1" Label="Bu saat" Reading="{Binding CurrentHour}" FallbackUnit="kWh" Decimals="1" FontSize="16" Margin="0,12,0,0" />
         <c:ReadingDisplay Grid.Row="1" Grid.Column="1" Label="Anlık güç" Reading="{Binding Power}" FallbackUnit="kW" Decimals="1" FontSize="16" Margin="0,12,0,0" />
       </Grid>
       <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,10,0,0">

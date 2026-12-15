@@ -92,3 +92,14 @@ public class GasTagMapping
     public int TagId { get; set; }
     public PlcTag? Tag { get; set; }
 }
+
+/// <summary>Makinenin kendi PLC'sindeki bir tag'in anlamı.</summary>
+public class MachineTagMapping
+{
+    public int Id { get; set; }
+    public int MachineId { get; set; }
+    public Machine? Machine { get; set; }
+    public MachineTagRole Role { get; set; }
+    public int TagId { get; set; }
+    public PlcTag? Tag { get; set; }
+}

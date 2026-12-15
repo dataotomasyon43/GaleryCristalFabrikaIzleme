@@ -9,7 +9,7 @@ internal sealed class DefinitionConfigurations :
     IEntityTypeConfiguration<EnergyTagMapping>, IEntityTypeConfiguration<GasTagMapping>,
     IEntityTypeConfiguration<ScreenLayout>, IEntityTypeConfiguration<WidgetProperty>,
     IEntityTypeConfiguration<ReportTemplate>, IEntityTypeConfiguration<User>, IEntityTypeConfiguration<Role>,
-    IEntityTypeConfiguration<SystemSetting>, IEntityTypeConfiguration<BrandAsset>, IEntityTypeConfiguration<CollectorCommand>
+    IEntityTypeConfiguration<SystemSetting>, IEntityTypeConfiguration<MachineTagMapping>, IEntityTypeConfiguration<BrandAsset>, IEntityTypeConfiguration<CollectorCommand>
 {
     public void Configure(EntityTypeBuilder<Machine> b) => b.HasIndex(x => x.Code).IsUnique();
 
@@ -38,6 +38,8 @@ internal sealed class DefinitionConfigurations :
         // SQLite boş makineleri birbirinden farklı sayar; fabrika toplamı için ayrı kural gerekir.
         b.HasIndex(x => x.Metric).IsUnique().HasFilter("machine_id is null");
     }
+
+    public void Configure(EntityTypeBuilder<MachineTagMapping> b) => b.HasIndex(x => new { x.MachineId, x.Role }).IsUnique();
 
     public void Configure(EntityTypeBuilder<ScreenLayout> b)
     {

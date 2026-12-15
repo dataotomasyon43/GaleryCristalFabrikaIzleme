@@ -1,4 +1,4 @@
-using FactoryMonitor.Communication.Addressing;
+using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
 

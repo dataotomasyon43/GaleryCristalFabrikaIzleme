@@ -1,4 +1,4 @@
-using FactoryMonitor.Communication.Addressing;
+using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
@@ -38,7 +38,7 @@ public sealed class RawReadWorker(
                 new PlcEndpoint(r.IpAddress, r.Port, r.UnitId, r.TimeoutMs), ct);
             if (address.IsBit)
                 return new(true, null, true, [(await reader.ReadBitsAsync(address.Area, address.Offset, 1, ct))[0] ? (ushort)1 : (ushort)0]);
-            return new(true, null, false, await reader.ReadRegistersAsync(address.Area, address.Offset, 2, ct));
+            return new(true, null, false, await reader.ReadRegistersAsync(address.Area, address.Offset, Math.Clamp(r.Count, 1, 4), ct));
         }
         catch (Exception ex) when (ex is PlcConnectionException or PlcRequestRejectedException)
         {

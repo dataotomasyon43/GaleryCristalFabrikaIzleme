@@ -1,4 +1,4 @@
-using FactoryMonitor.Communication.DataTypes;
+using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
@@ -82,7 +82,7 @@ public sealed class PlcPoller(
         {
             try
             {
-                if (block.Area is Addressing.ModbusArea.Coil or Addressing.ModbusArea.DiscreteInput)
+                if (block.Area is ModbusArea.Coil or ModbusArea.DiscreteInput)
                 {
                     var bits = await reader.ReadBitsAsync(block.Area, block.Offset, block.Count, ct);
                     values.AddRange(block.Tags.Select(t => Good(t.Tag, bits[t.Index] ? 1 : 0)));

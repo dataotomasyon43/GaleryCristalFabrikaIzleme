@@ -18,6 +18,7 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
     public DbSet<PlcTag> PlcTags => Set<PlcTag>();
     public DbSet<EnergyTagMapping> EnergyTagMappings => Set<EnergyTagMapping>();
     public DbSet<GasTagMapping> GasTagMappings => Set<GasTagMapping>();
+    public DbSet<MachineTagMapping> MachineTagMappings => Set<MachineTagMapping>();
     public DbSet<ScreenLayout> ScreenLayouts => Set<ScreenLayout>();
     public DbSet<ScreenWidget> ScreenWidgets => Set<ScreenWidget>();
     public DbSet<WidgetProperty> WidgetProperties => Set<WidgetProperty>();

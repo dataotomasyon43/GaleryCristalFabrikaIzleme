@@ -94,7 +94,6 @@ public sealed class DatabaseTests : IDisposable
         await _manager.InitializeAsync(Ct);
         var store = new MonitorStore(_factory);
         Assert.Equal(181, (await store.GetLiveValuesAsync(Ct)).Count);
-        Assert.Equal(181, (await store.GetTagsAsync(Ct)).Count);
         Assert.Null(await store.GetCollectorHeartbeatAsync(Ct));
 
         await using (var db = _factory.CreateDbContext())
@@ -141,7 +140,7 @@ public sealed class DatabaseTests : IDisposable
         }
 
         await store.ClearSimulatedAsync(Ct);
-        var connection = (await store.GetEnergyConnectionAsync(Ct))!;
+        var connection = (await new ConfigurationStore(_factory).GetConnectionsAsync(Ct)).Single();
         await store.MarkDisconnectedAsync(connection.Id, Ct);
         await store.AddEventAsync(connection.Id, CommunicationEventType.Disconnected, "test", Ct);
         await using (var db = _factory.CreateDbContext())
@@ -152,7 +151,7 @@ public sealed class DatabaseTests : IDisposable
 
         connection.IpAddress = "10.0.0.5";
         connection.IsEnabled = true;
-        await store.SaveConnectionAsync(connection, Ct);
+        await new ConfigurationStore(_factory).SaveAsync(connection, Ct);
         await store.SetSimulationAsync(true, Ct);
         var changed = await store.GetConfigurationAsync(Ct);
         Assert.True(changed.SimulationEnabled);

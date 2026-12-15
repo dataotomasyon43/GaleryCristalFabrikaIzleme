@@ -1,7 +1,7 @@
 using System.Globalization;
 using FactoryMonitor.Core.Enums;
 
-namespace FactoryMonitor.Communication.Addressing;
+namespace FactoryMonitor.Core.Plc;
 
 public enum ModbusArea { Coil = 1, DiscreteInput = 2, HoldingRegister = 3, InputRegister = 4 }
 

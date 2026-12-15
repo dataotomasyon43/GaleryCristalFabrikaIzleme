@@ -19,6 +19,7 @@ public sealed class ReadingDisplay : Control
     public static readonly DependencyProperty ReadingProperty = Register<Reading?>(nameof(Reading), null, Refresh);
     public static readonly DependencyProperty DecimalsProperty = Register<int?>(nameof(Decimals), null, Refresh);
     public static readonly DependencyProperty FallbackUnitProperty = Register<string?>(nameof(FallbackUnit), null, Refresh);
+    public static readonly DependencyProperty IsBitProperty = Register(nameof(IsBit), false, Refresh);
     public static readonly DependencyProperty ValueTextProperty = Register(nameof(ValueText), "–");
     public static readonly DependencyProperty UnitTextProperty = Register<string?>(nameof(UnitText), null);
     public static readonly DependencyProperty QualityTextProperty = Register<string?>(nameof(QualityText), null);
@@ -30,6 +31,8 @@ public sealed class ReadingDisplay : Control
     public int? Decimals { get => (int?)GetValue(DecimalsProperty); set => SetValue(DecimalsProperty, value); }
     /// <summary>Tag tanımlı değilken gösterilecek birim.</summary>
     public string? FallbackUnit { get => (string?)GetValue(FallbackUnitProperty); set => SetValue(FallbackUnitProperty, value); }
+    /// <summary>Sayı yerine Açık/Kapalı gösterir.</summary>
+    public bool IsBit { get => (bool)GetValue(IsBitProperty); set => SetValue(IsBitProperty, value); }
     public string ValueText { get => (string)GetValue(ValueTextProperty); private set => SetValue(ValueTextProperty, value); }
     public string? UnitText { get => (string?)GetValue(UnitTextProperty); private set => SetValue(UnitTextProperty, value); }
     public string? QualityText { get => (string?)GetValue(QualityTextProperty); private set => SetValue(QualityTextProperty, value); }
@@ -44,6 +47,7 @@ public sealed class ReadingDisplay : Control
             : r.Value is not null && r.Quality is DataQuality.Stale or DataQuality.Disconnected && r.ReadAtUtc is not null
                 ? ReadingState.Outdated : ReadingState.Empty;
         ValueText = State == ReadingState.Empty || r.Value is null ? "–"
+            : IsBit ? r.Value != 0 ? "Açık" : "Kapalı"
             : r.Value.Value.ToString("N" + (Decimals ?? r.Decimals), CultureInfo.CurrentCulture);
         UnitText = string.IsNullOrEmpty(r.Unit) ? FallbackUnit : r.Unit;
         QualityText = Describe(r);

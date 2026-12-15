@@ -6,7 +6,9 @@
     <DataTemplate DataType="{x:Type vm:PlcSettingsViewModel}"><v:PlcSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><v:UpdateView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><v:ChangePasswordView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:TagListViewModel}"><v:TagListView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:MachineSettingsViewModel}"><v:MachineSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TagSettingsViewModel}"><v:TagSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:MappingSettingsViewModel}"><v:MappingSettingsView /></DataTemplate>
   </UserControl.Resources>
   <Grid>
   <v:SettingsLockView DataContext="{Binding Lock}" Visibility="{Binding IsUnlocked, Converter={StaticResource VisibleWhen}, ConverterParameter=not}" />

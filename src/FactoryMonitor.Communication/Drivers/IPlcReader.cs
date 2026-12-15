@@ -1,4 +1,4 @@
-using FactoryMonitor.Communication.Addressing;
+using FactoryMonitor.Core.Plc;
 using FactoryMonitor.Core.Enums;
 
 namespace FactoryMonitor.Communication.Drivers;
