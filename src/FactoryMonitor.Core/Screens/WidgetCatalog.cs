@@ -1,3 +1,5 @@
+using FactoryMonitor.Core.Models;
+
 namespace FactoryMonitor.Core.Screens;
 
 public static class WidgetKeys
@@ -6,10 +8,11 @@ public static class WidgetKeys
         AlarmLow = "alarmLow", AlarmHigh = "alarmHigh", Color = "color", ActiveColor = "activeColor", AlarmColor = "alarmColor",
         FontSize = "fontSize", Background = "background", Border = "border", Align = "align", OnText = "onText", OffText = "offText",
         ValueTag = "valueTag", Rows = "rows", Minutes = "minutes", Image = "image", Stale = "stale",
-        VisibleTag = "visibleTag", VisibleWhen = "visibleWhen", VisibleValue = "visibleValue";
+        VisibleTag = "visibleTag", VisibleWhen = "visibleWhen", VisibleValue = "visibleValue",
+        Card = "card", Chart = "chart", Machine = "machine";
 }
 
-public enum PropertyKind { Text, Number, Choice, Color, Tag, TagList, Image }
+public enum PropertyKind { Text, Number, Choice, Color, Tag, TagList, Image, Machine }
 
 public sealed record PropertyChoice(string Value, string Label);
 
@@ -25,7 +28,11 @@ public static class WidgetCatalog
 {
     public const string Value = "value", Counter = "counter", Energy = "energy", Gas = "gas", Gauge = "gauge", Pressure = "pressure", Speed = "speed",
         Bar = "bar", Temperature = "temperature", Trend = "trend", Table = "table", Lamp = "lamp", Motor = "motor", Fan = "fan", Pump = "pump",
-        Valve = "valve", Silo = "silo", Conveyor = "conveyor", Elevator = "elevator", Status = "status", Image = "image", Heading = "heading", Label = "text", Divider = "divider";
+        Valve = "valve", Silo = "silo", Conveyor = "conveyor", Elevator = "elevator", Status = "status", Image = "image", Heading = "heading", Label = "text", Divider = "divider",
+        HomeKpi = "homeKpi", HomeMachine = "homeMachine", HomeMachines = "homeMachines", HomeChart = "homeChart";
+
+    /// <summary>Yalnız ana sayfa tasarımında kullanılan göstergeler.</summary>
+    public const string HomeCategory = "Ana sayfa";
 
     /// <summary>Temadaki renkler; ekranlar uygulamanın görünümünden kopmaz.</summary>
     public static IReadOnlyList<PropertyChoice> Colors { get; } =
@@ -64,6 +71,10 @@ public static class WidgetCatalog
         P(WidgetKeys.VisibleWhen, "Şu durumda görünsün", PropertyKind.Choice, Visibility,
             ("on", "Açıkken (sıfırdan farklı)"), ("off", "Kapalıyken (sıfır)"), ("gt", "Değerden büyükken"), ("lt", "Değerden küçükken")),
         P(WidgetKeys.VisibleValue, "Karşılaştırma değeri", PropertyKind.Number, Visibility),
+        P(WidgetKeys.Card, "Kart", PropertyKind.Choice, Data, [.. HomeLayout.Catalog.Select(c => (c.Id, c.Title))]),
+        P(WidgetKeys.Chart, "Grafik", PropertyKind.Choice, Data,
+            (HomeScreen.Last24hChart, HomeScreen.ChartTitle(HomeScreen.Last24hChart)), (HomeScreen.TodayByMachineChart, HomeScreen.ChartTitle(HomeScreen.TodayByMachineChart))),
+        P(WidgetKeys.Machine, "Makine", PropertyKind.Machine, Data),
     }.ToDictionary(p => p.Key);
 
     private static readonly string[] Numeric = [WidgetKeys.Title, WidgetKeys.Unit, WidgetKeys.Decimals, WidgetKeys.Stale, WidgetKeys.AlarmLow, WidgetKeys.AlarmHigh,
@@ -101,7 +112,19 @@ public static class WidgetCatalog
         W(Heading, "Başlık", "Heading", Others, 360, 40, false, TextKeys, (WidgetKeys.Text, "Başlık"), (WidgetKeys.FontSize, "22")),
         W(Label, "Metin", "Type", Others, 260, 60, false, TextKeys, (WidgetKeys.Text, "Metin"), (WidgetKeys.FontSize, "14"), (WidgetKeys.Color, "TextSecondary")),
         W(Divider, "Ayırıcı", "Minus", Others, 480, 10, false, [WidgetKeys.Color], (WidgetKeys.Color, "Idle")),
+        W(HomeKpi, "KPI kartı", "LayoutDashboard", HomeCategory, 250, 110, false,
+            [WidgetKeys.Card, WidgetKeys.Title, WidgetKeys.Color, WidgetKeys.FontSize, WidgetKeys.Background, WidgetKeys.Border], (WidgetKeys.Card, HomeLayout.PowerId)),
+        W(HomeMachine, "Makine kutusu", "Cog", HomeCategory, 330, 220, false, [WidgetKeys.Machine]),
+        W(HomeMachines, "Bütün makineler", "Activity", HomeCategory, 1552, 440, false, [WidgetKeys.Background, WidgetKeys.Border],
+            (WidgetKeys.Background, "none"), (WidgetKeys.Border, "none")),
+        W(HomeChart, "Ana sayfa grafiği", "ChartColumn", HomeCategory, 768, 300, false,
+            [WidgetKeys.Chart, WidgetKeys.Title, WidgetKeys.Background, WidgetKeys.Border], (WidgetKeys.Chart, HomeScreen.Last24hChart)),
     ];
+
+    /// <summary>Ana sayfada makineye bağlı tag yoktur; durum göstergeleri makine ekranına aittir.</summary>
+    public static bool IsForHome(WidgetDefinition d) => d.Category is HomeCategory or Values or Others;
+
+    public static bool IsForMachine(WidgetDefinition d) => d.Category != HomeCategory;
 
     private static string[] TextKeys => [WidgetKeys.Text, WidgetKeys.FontSize, WidgetKeys.Color, WidgetKeys.Align];
 

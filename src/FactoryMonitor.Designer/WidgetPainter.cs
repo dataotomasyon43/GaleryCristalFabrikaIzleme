@@ -13,13 +13,15 @@ namespace FactoryMonitor.Designer;
 internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool isDesign)
 {
     private const double Pad = 14, TitleSize = 15;
+    /// <summary>KPI kartı tag'e bağlı değildir; değeri bu sanal numarayla göstergenin ortak hesabına verilir.</summary>
+    private const int KpiTag = -1;
     // Kayıtlı örnekler dakikada bir yazılır; bu aralıktaki kopukluk çizgiyle birleştirilir.
     private static readonly TimeSpan TrendGap = TimeSpan.FromSeconds(90);
 
     /// <summary>Tek bir göstergedeki hata ekranın kalanını etkilemez.</summary>
     public void Draw(DrawingContext target, ScreenItem item)
     {
-        var state = WidgetState.Evaluate(item, data.Readings);
+        var state = item.Type == WidgetCatalog.HomeKpi ? KpiState(item) : WidgetState.Evaluate(item, data.Readings);
         if (!state.IsVisible && !isDesign) return;
         var drawing = new DrawingGroup();
         try
@@ -40,13 +42,27 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
         target.Pop();
     }
 
+    private WidgetState KpiState(ScreenItem item)
+    {
+        var card = item.Text(WidgetKeys.Card);
+        var reading = data.Home?.Kpis.GetValueOrDefault(card ?? "") ?? Reading.None;
+        var (unit, decimals) = HomeScreen.CardFormat(card);
+        var bound = (item with { TagId = KpiTag }).With(WidgetKeys.Decimals, decimals.ToString(CultureInfo.InvariantCulture));
+        if (reading.Unit is null) bound = bound.With(WidgetKeys.Unit, unit);
+        return WidgetState.Evaluate(bound, new Dictionary<int, Reading>(data.Readings) { [KpiTag] = reading });
+    }
+
     private enum At { Left, Center, Right }
 
     private sealed class Canvas(DrawingContext dc, ScreenItem item, WidgetState state, ScreenData data, double pixelsPerDip, bool isDesign)
     {
         private readonly double _w = item.Width, _h = item.Height;
-        private readonly string _title = item.Text(WidgetKeys.Title) is { } t ? t
-            : item.TagId is { } id && data.Tags.TryGetValue(id, out var tag) ? tag.Label : WidgetCatalog.Find(item.Type)?.Label ?? "";
+        private readonly string _title = item.Text(WidgetKeys.Title) ?? item.Type switch
+        {
+            WidgetCatalog.HomeKpi => HomeScreen.CardTitle(item.Text(WidgetKeys.Card)),
+            WidgetCatalog.HomeChart => HomeScreen.ChartTitle(item.Text(WidgetKeys.Chart)),
+            _ => item.TagId is { } id && data.Tags.TryGetValue(id, out var tag) ? tag.Label : WidgetCatalog.Find(item.Type)?.Label ?? "",
+        };
         private readonly Brush _secondary = Palette.Brush("TextSecondary"), _muted = Palette.Brush("TextMuted"), _line = Palette.Brush("Border");
 
         private Brush ValueBrush => state.IsValid ? Palette.Brush(state.Color) : _muted;
@@ -73,6 +89,10 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
                 case WidgetCatalog.Heading: FreeText(FontWeights.SemiBold); break;
                 case WidgetCatalog.Label: FreeText(FontWeights.Normal); break;
                 case WidgetCatalog.Divider: Divider(); break;
+                case WidgetCatalog.HomeKpi: Kpi(); break;
+                case WidgetCatalog.HomeMachine: OneMachine(); break;
+                case WidgetCatalog.HomeMachines: AllMachines(); break;
+                case WidgetCatalog.HomeChart: ColumnChart(); break;
                 default: if (isDesign) Placeholder("Bu sürümün tanımadığı gösterge"); break;
             }
         }
@@ -434,7 +454,7 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
             if (Text(last, 15, _secondary, _w - x - Pad) is { } text && x + text.Width + Pad <= _w) Put(text, _w - Pad, cy - text.Height / 2, At.Right);
         }
 
-        private double Link(string label, DataQuality q, double x, double cy)
+        private double Link(string label, DataQuality q, double x, double cy, double k = 1)
         {
             var (icon, color) = q switch
             {
@@ -442,10 +462,10 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
                 DataQuality.Bad => (PackIconLucideKind.TriangleAlert, "Warning"), DataQuality.Disconnected => (PackIconLucideKind.CircleX, "Danger"),
                 _ => (PackIconLucideKind.CircleDashed, "Idle"),
             };
-            Icon(icon, x, cy - 8, 16, Palette.Brush(color));
-            var text = Text(label, 15, _secondary, _w - x - 22 - Pad);
-            Put(text, x + 24, cy - (text?.Height ?? 0) / 2);
-            return x + 50 + (text?.Width ?? 0);
+            Icon(icon, x, cy - 8 * k, 16 * k, Palette.Brush(color));
+            var text = Text(label, 15 * k, _secondary, _w - x - 22 * k - Pad);
+            Put(text, x + 24 * k, cy - (text?.Height ?? 0) / 2);
+            return x + 50 * k + (text?.Width ?? 0);
         }
 
         private void Picture()
@@ -477,6 +497,138 @@ internal sealed class WidgetPainter(double pixelsPerDip, ScreenData data, bool i
         {
             var brush = Palette.Brush(item.Text(WidgetKeys.Color));
             if (_w >= _h) dc.DrawRectangle(brush, null, Box(0, _h / 2 - 1, _w, 2)); else dc.DrawRectangle(brush, null, Box(_w / 2 - 1, 0, 2, _h));
+        }
+
+        // Ana sayfa
+
+        private void Kpi()
+        {
+            if (item.Text(WidgetKeys.Card) != HomeLayout.RunningId) { Card(null); return; }
+            Frame();
+            var top = Header();
+            var size = item.Number(WidgetKeys.FontSize) ?? Math.Clamp((_h - top) * 0.5, 14, 64);
+            var text = data.Home?.RunningText ?? "–";
+            Put(Text(text, size, text == "–" ? _muted : Palette.Brush(item.Text(WidgetKeys.Color)), _w - 2 * Pad, numeric: true),
+                Pad, top + Math.Max(0, (_h - top - Pad / 2 - size * 1.3) / 2));
+        }
+
+        private void OneMachine()
+        {
+            var machine = item.Integer(WidgetKeys.Machine) is { } id ? data.Home?.Machines.FirstOrDefault(m => m.Machine.Id == id) : null;
+            if (machine is not null) { Tile(Box(0, 0, _w, _h), machine); return; }
+            if (isDesign) Placeholder(item.Integer(WidgetKeys.Machine) is null ? "Sağdan makine seçin" : "Makine bulunamadı");
+        }
+
+        private void AllMachines()
+        {
+            Frame();
+            var machines = data.Home?.Machines ?? [];
+            if (machines.Count == 0)
+            {
+                Put(Text("Tanımlı makine yok", 15, _muted, _w - 2 * Pad), _w / 2, _h / 2 - 10, At.Center);
+                return;
+            }
+            var boxes = HomeTiles.Layout(_w, _h, machines.Count);
+            for (var i = 0; i < boxes.Count; i++) Tile(boxes[i], machines[i]);
+        }
+
+        /// <summary>Eski ana sayfadaki makine kartının karşılığı. Küçük kutuda yazılar oranla küçülür.</summary>
+        private void Tile(Rect r, MachineSnapshot m)
+        {
+            dc.DrawRoundedRectangle(Palette.Brush("Surface"), new Pen(_line, 1), Box(r.X + 0.5, r.Y + 0.5, r.Width - 1, r.Height - 1), 4, 4);
+            var k = Math.Clamp(Math.Min(r.Width / 330, r.Height / 220), 0.45, 1.6);
+            var pad = 16 * k;
+            var (x, y, w) = (r.X + pad, r.Y + pad, r.Width - 2 * pad);
+            if (w < 20) return;
+
+            var (label, color) = m.RunState switch
+            {
+                MachineRunState.Running => ("Çalışıyor", "Success"), MachineRunState.Stopped => ("Duruyor", "Idle"), _ => ("Veri yok", "Idle"),
+            };
+            var badge = Text(label, 13 * k, Palette.Brush(color == "Idle" ? "TextSecondary" : color), w / 2, weight: FontWeights.SemiBold);
+            var badgeWidth = badge is null ? 0 : badge.Width + 16 * k;
+            if (badge is not null)
+            {
+                dc.DrawRoundedRectangle(Translucent(color), null, Box(r.Right - pad - badgeWidth, y, badgeWidth, badge.Height + 6 * k), 3, 3);
+                Put(badge, r.Right - pad - badgeWidth + 8 * k, y + 3 * k);
+            }
+            var nameX = x;
+            if (Enum.TryParse<PackIconLucideKind>(m.Machine.Icon, out var kind))
+            {
+                Icon(kind, x, y + 2 * k, 18 * k, _secondary);
+                nameX += 28 * k;
+            }
+            Put(Text(m.Machine.Name, 18 * k, Palette.Brush("TextPrimary"), r.Right - pad - badgeWidth - 10 * k - nameX, weight: FontWeights.SemiBold), nameX, y);
+
+            y += 38 * k;
+            var half = w / 2;
+            Metric(x, y, half, "Bugün elektrik", m[EnergyMetric.Today], "kWh", 24 * k, k);
+            if (m.Machine.HasGasMeter) Metric(x + half, y, half, "Bugün gaz", m[GasMetric.Today], "m³", 24 * k, k);
+            y += 62 * k;
+            Metric(x, y, half, "Bu saat", m[EnergyMetric.CurrentHour], "kWh", 16 * k, k);
+            Metric(x + half, y, half, "Anlık güç", m[EnergyMetric.ActivePower], "kW", 16 * k, k);
+
+            // Alt satır yalnız yer varsa çizilir.
+            var footer = r.Bottom - pad - 18 * k;
+            if (footer < y + 44 * k) return;
+            dc.DrawLine(new Pen(_line, 1), new Point(x, footer - 8 * k), new Point(r.Right - pad, footer - 8 * k));
+            var cy = footer + 9 * k;
+            var next = Link("Makine PLC", m.MachineLink, x, cy, k * 0.85);
+            next = Link("Enerji PLC", m.EnergyLink, next, cy, k * 0.85);
+            var last = m.LastReadUtc is { } t ? FactoryCalendar.Istanbul.ToLocal(t).ToString("HH:mm:ss", CultureInfo.CurrentCulture) : "Okuma yok";
+            if (Text(last, 12 * k, _muted, Math.Max(4, r.Right - pad - next)) is { } lastText && next + lastText.Width <= r.Right - pad)
+                Put(lastText, r.Right - pad, cy - lastText.Height / 2, At.Right);
+        }
+
+        /// <summary>Etiket ve değer. Geçersiz değer "–" yazılır; eski değer güncel gibi gösterilmez.</summary>
+        private void Metric(double x, double y, double maxWidth, string label, Reading reading, string unit, double size, double k)
+        {
+            Put(Text(label, 12 * k, _secondary, maxWidth - 4), x, y);
+            var valid = reading.IsValid;
+            var value = Text(valid ? WidgetState.Format(reading.Value!.Value, 1) : "–", size, valid ? Palette.Brush("TextPrimary") : _muted, maxWidth - 4, numeric: true);
+            if (value is null) return;
+            var top = y + 17 * k;
+            Put(value, x, top);
+            if (valid && Text(reading.Unit ?? unit, Math.Max(9, size * 0.5), _secondary, maxWidth - value.Width - 10) is { } u)
+                Put(u, x + value.Width + 4, top + value.Baseline - u.Baseline);
+        }
+
+        private void ColumnChart()
+        {
+            Frame();
+            var top = Header(60);
+            var chart = data.Home?.Charts.GetValueOrDefault(item.Text(WidgetKeys.Chart) ?? HomeScreen.Last24hChart);
+            if (chart is not null) Put(Text(chart.Unit, 13, _muted, 56), _w - Pad, 11, At.Right);
+            var plot = Box(56, top + 6, _w - 56 - Pad, _h - top - 6 - 28);
+            if (plot.Width < 20 || plot.Height < 20) return;
+            if (chart is null || chart.Values.Count == 0 || chart.Values.All(v => v is null))
+            {
+                Put(Text("Geçmiş veri birikiyor.", 13, _muted, plot.Width), plot.X + plot.Width / 2, plot.Y + plot.Height / 2 - 10, At.Center);
+                return;
+            }
+            var high = chart.Values.Max(v => v ?? 0);
+            high = high <= 0 ? 1 : high * 1.1;
+            var decimals = high >= 10 ? 0 : 1;
+            for (var i = 0; i <= 3; i++)
+            {
+                var gy = plot.Bottom - plot.Height * i / 3;
+                dc.DrawLine(new Pen(_line, 1), new Point(plot.X, gy), new Point(plot.Right, gy));
+                Put(Text(WidgetState.Format(high * i / 3, decimals), 13, _muted, 46), plot.X - 6, gy - 8, At.Right);
+            }
+            var n = chart.Values.Count;
+            var slot = plot.Width / n;
+            var bar = Math.Max(1, slot * 0.6);
+            var brush = Palette.Brush("ChartElectricity");
+            for (var i = 0; i < n; i++)
+            {
+                if (chart.Values[i] is not { } v || v <= 0) continue;
+                var h = Math.Min(plot.Height, v / high * plot.Height);
+                dc.DrawRoundedRectangle(brush, null, Box(plot.X + i * slot + (slot - bar) / 2, plot.Bottom - h, bar, h), 2, 2);
+            }
+            // Etiketler sığdığı kadar seyreltilir.
+            var step = Math.Max(1, (int)Math.Ceiling(n * 64 / plot.Width));
+            for (var i = 0; i < n && i < chart.Labels.Count; i += step)
+                Put(Text(chart.Labels[i], 12, _muted, slot * step - 4), plot.X + i * slot + slot / 2, plot.Bottom + 6, At.Center);
         }
     }
 }

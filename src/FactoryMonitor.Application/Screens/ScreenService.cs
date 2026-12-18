@@ -64,25 +64,30 @@ public sealed class ScreenService(IScreenStore store, IConfigurationStore config
     public async Task<IReadOnlyList<ScreenTag>> GetTagsAsync(int machineId, CancellationToken ct = default)
     {
         var tags = (await configuration.GetTagsAsync(ct)).Where(t => t.IsActive).ToList();
-        var result = new List<ScreenTag>();
-        async Task AddMappedAsync(int? owner, string energyGroup, string gasGroup, string prefix)
-        {
-            var energy = await configuration.GetEnergyMappingsAsync(owner, ct);
-            result.AddRange(MetricCatalog.Energy.Select(m => (m, t: energy.FirstOrDefault(e => e.Metric == m.Energy)?.Tag))
-                .Where(x => x.t is { IsActive: true }).Select(x => Create(x.t!, $"{prefix}E:{x.m.Energy}", x.m.Label, energyGroup)));
-            var gas = await configuration.GetGasMappingsAsync(owner, ct);
-            result.AddRange(MetricCatalog.Gas.Select(m => (m, t: gas.FirstOrDefault(g => g.Metric == m.Gas)?.Tag))
-                .Where(x => x.t is { IsActive: true }).Select(x => Create(x.t!, $"{prefix}G:{x.m.Gas}", x.m.Label, gasGroup)));
-        }
-        await AddMappedAsync(machineId, "Elektrik", "Gaz", "");
+        var result = new List<ScreenTag>(await GetMappedAsync(machineId, "Elektrik", "Gaz", "", ct));
         var mapped = result.Select(t => t.Id).ToHashSet();
         result.InsertRange(0, tags.Where(t => t.Connection?.MachineId == machineId && !mapped.Contains(t.Id))
             .Select(t => Create(t, "T:" + t.Name, t.Name, "Makine PLC'si")));
-        await AddMappedAsync(null, "Fabrika elektrik", "Fabrika gaz", "F");
+        result.AddRange(await GetHomeTagsAsync(ct));
         return result;
-
-        static ScreenTag Create(PlcTag t, string key, string label, string group) => new(t.Id, key, label, group, t.Unit, t.DataType == TagDataType.Bool);
     }
+
+    /// <summary>Ana sayfada kullanılabilecek tag'ler: fabrika toplamı enerji ve gaz ölçümleri.</summary>
+    public Task<IReadOnlyList<ScreenTag>> GetHomeTagsAsync(CancellationToken ct = default) => GetMappedAsync(null, "Fabrika elektrik", "Fabrika gaz", "F", ct);
+
+    private async Task<IReadOnlyList<ScreenTag>> GetMappedAsync(int? owner, string energyGroup, string gasGroup, string prefix, CancellationToken ct)
+    {
+        var result = new List<ScreenTag>();
+        var energy = await configuration.GetEnergyMappingsAsync(owner, ct);
+        result.AddRange(MetricCatalog.Energy.Select(m => (m, t: energy.FirstOrDefault(e => e.Metric == m.Energy)?.Tag))
+            .Where(x => x.t is { IsActive: true }).Select(x => Create(x.t!, $"{prefix}E:{x.m.Energy}", x.m.Label, energyGroup)));
+        var gas = await configuration.GetGasMappingsAsync(owner, ct);
+        result.AddRange(MetricCatalog.Gas.Select(m => (m, t: gas.FirstOrDefault(g => g.Metric == m.Gas)?.Tag))
+            .Where(x => x.t is { IsActive: true }).Select(x => Create(x.t!, $"{prefix}G:{x.m.Gas}", x.m.Label, gasGroup)));
+        return result;
+    }
+
+    private static ScreenTag Create(PlcTag t, string key, string label, string group) => new(t.Id, key, label, group, t.Unit, t.DataType == TagDataType.Bool);
 
     /// <summary>Başka makinenin ekranını, tag bağlantılarını bu makinedeki karşılıklarına çevirerek kopyalar.</summary>
     /// <returns>Karşılığı bulunamayan, boş bırakılan bağlantı sayısı da döner.</returns>
