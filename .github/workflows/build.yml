@@ -36,10 +36,10 @@ jobs:
           global-json-file: global.json
 
       - name: Derle
-        run: dotnet build MYG.FactoryMonitor.slnx -c Release -p:Version=${{ env.VERSION }}
+        run: dotnet build GaleryCristalFabrikaIzleme.slnx -c Release -p:Version=${{ env.VERSION }}
 
       - name: Test
-        run: dotnet test --solution MYG.FactoryMonitor.slnx -c Release --no-build
+        run: dotnet test --solution GaleryCristalFabrikaIzleme.slnx -c Release --no-build
 
       # 0.1.0 paketi yalnızca güncelleme denemesinin başlangıç noktasıdır, yayınlanmaz.
       - name: Kurulum paketleri
