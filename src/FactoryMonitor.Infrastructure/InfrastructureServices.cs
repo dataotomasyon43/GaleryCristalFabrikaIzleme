@@ -3,7 +3,6 @@ using FactoryMonitor.Infrastructure.Configuration;
 using FactoryMonitor.Infrastructure.Database;
 using FactoryMonitor.Infrastructure.Repositories;
 using FactoryMonitor.Infrastructure.Security;
-using FactoryMonitor.Infrastructure.Updates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +21,6 @@ public static class InfrastructureServices
         services.AddSingleton<MonitorStore>();
         services.AddSingleton<IMonitorStore>(sp => sp.GetRequiredService<MonitorStore>());
         services.AddSingleton<ICollectorHeartbeat>(sp => sp.GetRequiredService<MonitorStore>());
-        services.AddSingleton<IUpdateChannel>(new UpdateChannel(Path.Combine(DataDirectory, "update")));
         services.AddSingleton<ISettingsPassword, SettingsPassword>();
         services.AddSingleton<CollectorStore>();
         services.AddSingleton<IConfigurationStore, ConfigurationStore>();

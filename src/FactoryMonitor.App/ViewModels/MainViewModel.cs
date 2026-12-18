@@ -152,7 +152,6 @@ public sealed partial class MainViewModel : ObservableObject
     public void Tick()
     {
         Clock = FactoryCalendar.Istanbul.ToLocal(DateTime.UtcNow).ToString("d MMMM yyyy dddd  HH:mm:ss");
-        Update.Refresh();
     }
 
     private void Apply(FactorySnapshot s)

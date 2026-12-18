@@ -2,15 +2,21 @@ using FactoryMonitor.Core.Models;
 
 namespace FactoryMonitor.Infrastructure.Configuration;
 
-/// <summary>Kurulum kökü: App ve Service klasörlerinin yanındaki mode.txt dosyası kipi belirler.</summary>
+/// <summary>
+/// Kurulum yeri. Velopack kurulumunda program ve toplayıcı aynı "current" klasöründedir (üst klasörde Update.exe),
+/// veriler %LocalAppData%\MYG\FactoryMonitor altında tutulur. Diğer durumlarda eski düzen: App/Service klasörleri ve mode.txt.
+/// </summary>
 public static class Installation
 {
     public const string ModeFile = "mode.txt";
+    public const string Repository = "dataotomasyon43/GaleryCristalFabrikaIzleme";
+    public const string CollectorExe = "MYG.FactoryMonitor.Service.exe";
 
-    public static string Root { get; } = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-    public static InstallMode Mode { get; } = ReadMode(Root);
+    public static bool IsVelopack { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "..", "Update.exe"));
+    public static string Root { get; } = IsVelopack ? AppContext.BaseDirectory : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+    public static InstallMode Mode { get; } = IsVelopack ? InstallMode.User : ReadMode(Root);
     public static string DataDirectory { get; } = GetDataDirectory(Mode, Root);
-    public static string CollectorPath => Path.Combine(Root, "Service", "MYG.FactoryMonitor.Service.exe");
+    public static string CollectorPath => IsVelopack ? Path.Combine(Root, CollectorExe) : Path.Combine(Root, "Service", CollectorExe);
 
     public static InstallMode ReadMode(string root)
     {
@@ -21,7 +27,6 @@ public static class Installation
 
     public static string GetDataDirectory(InstallMode mode, string root) => mode switch
     {
-        // Servis (LocalSystem) ve kullanıcı aynı dosyayı kullanır.
         InstallMode.Service => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MYG", "FactoryMonitor"),
         InstallMode.Portable => Path.Combine(root, "Data"),
         _ => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MYG", "FactoryMonitor"),

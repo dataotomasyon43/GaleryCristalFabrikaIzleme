@@ -1,8 +1,10 @@
 name: build
 
-# Her push ve pull request: Windows'ta derle, test et , kurulum paketlerini üret ve üç kurulum biçimini dene.
-# main'e push'ta uygulamayı etkileyen dosya değiştiyse paket GitHub Release olarak yayınlanır.
-# Elle yayın: Actions > build > Run workflow.
+# Her push ve pull request: derle ve test et.
+# main'e push'ta, son release'ten bu yana uygulamayı etkileyen bir dosya değiştiyse
+# (src/, Directory.*.props, global.json, slnx) Windows paketi üretilip GitHub Release olarak yayınlanır (Velopack).
+# Elle yayın: Actions > build > Run workflow (değişiklik kontrolü atlanır).
+# Kurulu program kendiliğinden güncellenmez: Ayarlar > Güncelleme > "Güncellemeleri denetle".
 
 on:
   push:
@@ -18,14 +20,15 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: 0.5.${{ github.run_number }}
+  VERSION: 1.0.${{ github.run_number }}
+  VPK_VERSION: 1.2.161 # Directory.Packages.props içindeki Velopack sürümüyle aynı olmalı
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
   build:
-    runs-on: windows-2025
-    timeout-minutes: 30
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,67 +44,50 @@ jobs:
       - name: Test
         run: dotnet test --solution GaleryCristalFabrikaIzleme.slnx -c Release --no-build
 
-      # 0.1.0 paketi yalnızca güncelleme denemesinin başlangıç noktasıdır, yayınlanmaz.
-      - name: Kurulum paketleri
-        shell: pwsh
-        run: |
-          foreach ($v in '0.1.0', $env:VERSION) {
-            Remove-Item publish -Recurse -Force -ErrorAction SilentlyContinue
-            dotnet publish src/FactoryMonitor.App -c Release -r win-x64 --self-contained -p:Version=$v -o publish/App
-            if ($LASTEXITCODE) { exit 1 }
-            dotnet publish src/FactoryMonitor.Background -c Release -r win-x64 --self-contained -p:Version=$v -o publish/Service
-            if ($LASTEXITCODE) { exit 1 }
-            & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=$v installer\FactoryMonitor.iss
-            if ($LASTEXITCODE) { exit 1 }
-          }
-
-      - name: Taşınabilir zip
-        shell: pwsh
-        run: |
-          Set-Content publish/mode.txt portable
-          Copy-Item installer/tasinabilir/* publish
-          Compress-Archive publish/* "artifacts/FactoryMonitor-Tasinabilir-$env:VERSION.zip"
-
-      - name: "Deneme: yönetici kurulumu (servis)"
-        shell: pwsh
-        timeout-minutes: 8
-        run: ./installer/smoke-test.ps1 -Mode service -Version $env:VERSION
-
-      - name: "Deneme: yetkisiz kurulum"
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        timeout-minutes: 8
-        run: ./installer/smoke-test.ps1 -Mode user -Version $env:VERSION
-
-      - name: "Deneme: taşınabilir"
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        timeout-minutes: 5
-        run: ./installer/smoke-test.ps1 -Mode portable -Version $env:VERSION
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: deneme-kurulumu
-          path: artifacts/smoke
-          if-no-files-found: ignore
-
       - name: Release gerekli mi?
         id: changes
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$last" ] ||
-             git diff --name-only "$last" HEAD | grep -qE '^(src/|installer/|Directory\.|global\.json$)'; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
+          if [ -z "$last" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          app=$(git diff --name-only "$last" HEAD | grep -E '^(src/|Directory\.(Build|Packages)\.props$|global\.json$|GaleryCristalFabrikaIzleme\.slnx$)' || true)
+          if [ -n "$app" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; echo "Yalnızca belge/CI değişti, release atlandı." >> "$GITHUB_STEP_SUMMARY"; fi
 
-      - name: Release yayınla
+      # Program ve veri toplayıcı aynı klasöre yayınlanır.
+      - name: Publish (win-x64, self-contained)
         if: steps.changes.outputs.release == 'true'
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet publish src/FactoryMonitor.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet publish src/FactoryMonitor.Background -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Install vpk
+        if: steps.changes.outputs.release == 'true'
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      - name: Önceki release (delta güncelleme için)
+        if: steps.changes.outputs.release == 'true'
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+
+      # packTitle ASCII olmalı: kısayol adı bundan türetilir.
+      - name: Pack
+        if: steps.changes.outputs.release == 'true'
+        shell: pwsh
+        run: |
+          git log -1 --pretty=format:"%B" | Out-File -Encoding utf8 release-notes.md
+          vpk pack --packId MYG.FactoryMonitor --packVersion $env:VERSION --packDir publish `
+            --mainExe MYG.FactoryMonitor.exe --packTitle "Galery Cristal Fabrika Izleme" --packAuthors "Data Otomasyon" `
+            --releaseNotes release-notes.md --icon src/FactoryMonitor.App/Assets/factory-monitor.ico
+
+      - name: GitHub Release
+        if: steps.changes.outputs.release == 'true'
         run: >
-          gh release create "v$env:VERSION" "artifacts/FactoryMonitor-Setup-$env:VERSION.exe" "artifacts/FactoryMonitor-Tasinabilir-$env:VERSION.zip"
-          --target ${{ github.sha }} --title "MYG Factory Monitor v$env:VERSION" --generate-notes
+          vpk upload github --repoUrl https://github.com/${{ github.repository }}
+          --publish --releaseName "Galery Cristal Fabrika İzleme v${{ env.VERSION }}" --tag v${{ env.VERSION }}
+          --targetCommitish ${{ github.sha }}
+          --token ${{ secrets.GITHUB_TOKEN }}

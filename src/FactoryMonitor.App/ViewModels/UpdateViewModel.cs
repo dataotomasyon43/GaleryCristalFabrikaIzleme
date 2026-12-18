@@ -1,134 +1,101 @@
-using System.Diagnostics;
-using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FactoryMonitor.Core.Interfaces;
-using FactoryMonitor.Core.Models;
-using FactoryMonitor.Core.Time;
+using FactoryMonitor.App.Services;
 using FactoryMonitor.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Velopack;
+using Velopack.Sources;
 
 namespace FactoryMonitor.App.ViewModels;
 
+/// <summary>
+/// Elle güncelleme (Velopack + GitHub Releases). Kendiliğinden denetlemez ve kurmaz:
+/// kullanıcı "Güncellemeleri denetle" der, yeni sürüm varsa indirir, "Güncelle ve yeniden başlat" ile kurar.
+/// </summary>
 public sealed partial class UpdateViewModel : PageViewModel
 {
-    private readonly IUpdateChannel _channel;
+    public const string RepositoryUrl = "https://github.com/" + Installation.Repository;
+
+    private readonly UpdateManager _manager = new(new GithubSource(RepositoryUrl, accessToken: null, prerelease: false));
+    private readonly CollectorLauncher _collector;
     private readonly ILogger<UpdateViewModel> _logger;
-    private bool _loading;
-    private bool _closing;
+    private UpdateInfo? _pending;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAvailable), nameof(BannerText), nameof(StatusText), nameof(IsError), nameof(CheckedText))]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(CheckCommand))]
-    public partial UpdateState State { get; set; } = UpdateState.Initial;
+    [NotifyCanExecuteChangedFor(nameof(CheckCommand), nameof(InstallCommand))]
+    public partial bool IsBusy { get; set; }
 
-    [ObservableProperty] public partial bool AutoInstall { get; set; }
-    [ObservableProperty] public partial int Hour { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BannerText))]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    public partial string? AvailableVersion { get; set; }
 
-    /// <summary>Servis kurulumu başlatırken program kapanmalıdır.</summary>
-    public event Action? CloseRequested;
+    [ObservableProperty] public partial string StatusText { get; set; }
+    [ObservableProperty] public partial bool IsError { get; set; }
+    [ObservableProperty] public partial string CheckedText { get; set; } = "Henüz denetlenmedi";
 
-    public UpdateViewModel(IUpdateChannel channel, ILogger<UpdateViewModel> logger) : base("Güncelleme")
+    public UpdateViewModel(CollectorLauncher collector, ILogger<UpdateViewModel> logger) : base("Güncelleme")
     {
-        (_channel, _logger) = (channel, logger);
-        LoadSettings();
+        (_collector, _logger) = (collector, logger);
+        StatusText = _manager.IsInstalled
+            ? "Yeni sürüm olup olmadığını görmek için denetle."
+            : "Geliştirme derlemesi: güncelleme yalnızca kurulu programda çalışır.";
     }
 
-    public string CurrentVersion { get; } = typeof(UpdateViewModel).Assembly.GetName().Version!.ToString(3);
-    /// <summary>Taşınabilir sürüm kendini değiştiremez.</summary>
-    public bool IsInstallable { get; } = Installation.Mode != InstallMode.Portable;
-    public bool IsAvailable => State.Status is UpdateStatus.Available or UpdateStatus.Downloading;
-    public bool IsError => State.Status == UpdateStatus.Failed;
-    public string BannerText => State.Status == UpdateStatus.Downloading
-        ? $"{State.AvailableVersion} sürümü indiriliyor…" : $"Yeni sürüm hazır: {State.AvailableVersion}";
-    public string CheckedText => State.CheckedAtUtc is { } t ? $"Son denetim: {FactoryCalendar.Istanbul.ToLocal(t):dd.MM.yyyy HH:mm}" : "Henüz denetlenmedi";
+    public string CurrentVersion => _manager.CurrentVersion?.ToString()
+        ?? typeof(UpdateViewModel).Assembly.GetName().Version!.ToString(3);
 
-    public string StatusText => State.Status switch
-    {
-        UpdateStatus.Checking => "Denetleniyor…",
-        UpdateStatus.UpToDate => State.Message ?? "Program güncel.",
-        UpdateStatus.Available => State.Message ?? $"{State.AvailableVersion} sürümü kurulmaya hazır.",
-        UpdateStatus.Downloading => $"{State.AvailableVersion} sürümü indiriliyor…",
-        UpdateStatus.Installing => "Kuruluyor, program yeniden açılacak…",
-        UpdateStatus.Failed => State.Message ?? "Güncelleme tamamlanamadı.",
-        _ => State.Message ?? "Servisten bilgi bekleniyor.",
-    };
+    public bool IsAvailable => AvailableVersion is not null;
+    public string BannerText => $"Yeni sürüm hazır: {AvailableVersion}";
 
-    public override Task ActivateAsync()
-    {
-        LoadSettings();
-        return Task.CompletedTask;
-    }
+    partial void OnAvailableVersionChanged(string? value) => OnPropertyChanged(nameof(IsAvailable));
 
-    /// <summary>Ana pencere saniyede bir çağırır.</summary>
-    public void Refresh()
-    {
-        State = _channel.ReadState();
-        if (State.Status != UpdateStatus.Installing || _closing) return;
-        // Eski kalmış bir "kuruluyor" kaydı programı kapatmasın.
-        if (State.CheckedAtUtc is not { } t || DateTime.UtcNow - t > TimeSpan.FromMinutes(1)) return;
-        _closing = true;
-        StartRelauncher();
-        CloseRequested?.Invoke();
-    }
+    private bool CanCheck => !IsBusy && _manager.IsInstalled;
+    private bool CanInstall => !IsBusy && _pending is not null;
 
     [RelayCommand(CanExecute = nameof(CanCheck))]
-    private void Check() => Send(UpdateRequest.Check);
-
-    [RelayCommand(CanExecute = nameof(CanInstall))]
-    private void Install() => Send(UpdateRequest.Install);
-
-    private bool CanCheck => State.Status is not (UpdateStatus.Checking or UpdateStatus.Downloading or UpdateStatus.Installing);
-    private bool CanInstall => IsInstallable && (State.Status == UpdateStatus.Available || (IsError && State.AvailableVersion is not null));
-
-    partial void OnAutoInstallChanged(bool value) => SaveSettings();
-    partial void OnHourChanged(int value) => SaveSettings();
-
-    private void LoadSettings()
+    private async Task CheckAsync()
     {
-        _loading = true;
-        (AutoInstall, Hour) = _channel.ReadSettings();
-        _loading = false;
-    }
-
-    private void SaveSettings()
-    {
-        if (!_loading) Guard(() => _channel.WriteSettings(new(AutoInstall, Hour)));
-    }
-
-    private void Send(UpdateRequest request) => Guard(() => _channel.Send(request));
-
-    private void Guard(Action action)
-    {
-        try { action(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(ex, "Güncelleme isteği yazılamadı");
-            State = State with { Status = UpdateStatus.Failed, Message = "İstek yazılamadı: " + ex.Message };
-        }
-    }
-
-    /// <summary>Kurulum sürecinin bitmesini bekleyip programı kullanıcının oturumunda yeniden açar.</summary>
-    private void StartRelauncher()
-    {
-        var exe = Environment.ProcessPath!.Replace("'", "''");
-        var script = "$s='FactoryMonitor-Setup*';"
-            + "for($i=0;$i -lt 60 -and -not (Get-Process $s -EA 0);$i++){Start-Sleep 1};"
-            + "while(Get-Process $s -EA 0){Start-Sleep 1};Start-Sleep 2;"
-            + $"Start-Process -FilePath '{exe}'";
+        (IsBusy, IsError, StatusText) = (true, false, "Denetleniyor…");
         try
         {
-            Process.Start(new ProcessStartInfo("powershell.exe")
+            var info = await _manager.CheckForUpdatesAsync();
+            CheckedText = $"Son denetim: {DateTime.Now:dd.MM.yyyy HH:mm}";
+            if (info is null)
             {
-                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script },
-                UseShellExecute = false, CreateNoWindow = true,
-                // Çalışma klasörü program klasörü olursa kurulum klasörü silemez.
-                WorkingDirectory = Path.GetTempPath(),
-            });
+                (_pending, AvailableVersion, StatusText) = (null, null, $"Program güncel (v{CurrentVersion}).");
+                return;
+            }
+            var version = info.TargetFullRelease.Version.ToString();
+            StatusText = $"v{version} indiriliyor…";
+            await _manager.DownloadUpdatesAsync(info);
+            (_pending, AvailableVersion, StatusText) = (info, version, $"v{version} indirildi. Kurmak için \"Güncelle ve yeniden başlat\".");
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException)
+        catch (Exception ex)
         {
-            _logger.LogError(ex, "Program güncelleme sonrası kendiliğinden açılamayacak");
+            _logger.LogWarning(ex, "Güncelleme denetlenemedi");
+            (IsError, StatusText) = (true, "Güncelleme denetlenemedi: " + ex.Message);
+        }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private void Install()
+    {
+        if (_pending is null) return;
+        (IsBusy, StatusText) = (true, "Kuruluyor, program yeniden açılacak…");
+        try
+        {
+            // Toplayıcı dosyaları kilitler; yeni sürüm açılınca CollectorLauncher yeniden başlatır.
+            _collector.Pause();
+            Program.StopCollector();
+            _manager.ApplyUpdatesAndRestart(_pending);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Güncelleme kurulamadı");
+            _collector.Resume();
+            (IsBusy, IsError, StatusText) = (false, true, "Güncelleme kurulamadı: " + ex.Message);
         }
     }
 }

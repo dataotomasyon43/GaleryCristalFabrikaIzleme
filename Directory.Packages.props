@@ -16,6 +16,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(Ms)" />
+    <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Ms)" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />

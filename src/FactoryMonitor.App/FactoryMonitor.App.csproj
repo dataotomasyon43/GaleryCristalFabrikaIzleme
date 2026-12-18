@@ -6,11 +6,14 @@
     <AssemblyName>MYG.FactoryMonitor</AssemblyName>
     <ApplicationIcon>Assets/factory-monitor.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Velopack kancaları WPF başlamadan çalışmalı -->
+    <StartupObject>FactoryMonitor.App.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="MahApps.Metro.IconPacks.Lucide" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Velopack" />
     <ProjectReference Include="../FactoryMonitor.Application/FactoryMonitor.Application.csproj" />
     <ProjectReference Include="../FactoryMonitor.Designer/FactoryMonitor.Designer.csproj" />
     <ProjectReference Include="../FactoryMonitor.Infrastructure/FactoryMonitor.Infrastructure.csproj" />

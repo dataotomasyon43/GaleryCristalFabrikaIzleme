@@ -4,7 +4,6 @@ using FactoryMonitor.Communication.Drivers;
 using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Infrastructure;
 using FactoryMonitor.Infrastructure.Database;
-using FactoryMonitor.Infrastructure.Updates;
 using FactoryMonitor.Infrastructure.Logging;
 using Serilog;
 
@@ -29,9 +28,6 @@ try
     builder.Services.AddHostedService<MachineEventWorker>();
     builder.Services.AddHostedService<AlarmWorker>();
     builder.Services.AddHostedService<BackupWorker>();
-    builder.Services.AddSingleton<IReleaseSource>(_ =>
-        new GitHubReleaseSource(GitHubReleaseSource.CreateClient(), GitHubReleaseSource.LatestReleaseUrl));
-    builder.Services.AddHostedService<UpdateWorker>();
     builder.Build().Run();
 }
 catch (Exception ex)

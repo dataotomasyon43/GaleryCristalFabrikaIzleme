@@ -14,11 +14,13 @@ Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases 
 
 | Dosya | Ne zaman |
 |---|---|
-| `FactoryMonitor-Setup-x.y.z.exe`, "yalnızca benim için" | Yönetici yetkisi yoksa. Veri toplama, kullanıcı oturum açınca başlar |
-| Aynı dosya, "tüm kullanıcılar için" | Yönetici yetkisi varsa. Veri toplama Windows servisi olur, oturum açılmadan da çalışır |
-| `FactoryMonitor-Tasinabilir-x.y.z.zip` | Kurulum tamamen engelliyse. Klasöre çıkarılıp çalıştırılır |
+| `MYG.FactoryMonitor-win-Setup.exe` | Normal kurulum. Yönetici yetkisi istemez, kullanıcının klasörüne kurulur, masaüstü ve başlat menüsü kısayolu açar |
+| `MYG.FactoryMonitor-win-Portable.zip` | Kurulum tamamen engelliyse. Klasöre çıkarılıp `MYG.FactoryMonitor.exe` çalıştırılır |
 
-İnternet varsa yeni sürüm programın içinden kurulur. İnternetsiz PC'de yeni Setup dosyası eskisinin üzerine çalıştırılır.
+Veri toplayıcı program açılınca arka planda başlar ve program kapansa da çalışmaya devam eder.
+
+Güncelleme kendiliğinden yapılmaz: **Ayarlar > Güncelleme > Güncellemeleri denetle**. Yeni sürüm varsa indirilir,
+**Güncelle ve yeniden başlat** ile kurulur. İnternetsiz PC'de yeni Setup dosyası eskisinin üzerine çalıştırılır.
 Ayarlar ve veriler korunur. Yedek: **Ayarlar > Veri saklama > Yedek al**.
 
 ## Yeni makine ekleme

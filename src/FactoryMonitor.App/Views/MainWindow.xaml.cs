@@ -21,7 +21,6 @@ public partial class MainWindow : Window
         Loaded += (_, _) => _ = viewModel.RunAsync(_closing.Token);
         Closed += (_, _) => _closing.Cancel();
 
-        viewModel.Update.CloseRequested += Close;
         viewModel.Tick();
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) => viewModel.Tick();

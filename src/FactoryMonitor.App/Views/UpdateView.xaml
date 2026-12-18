@@ -7,18 +7,9 @@
       <TextBlock Text="{Binding CheckedText}" Style="{StaticResource FieldHint}" />
       <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
         <Button Content="Güncelle ve yeniden başlat" Style="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}" />
-        <Button Content="Şimdi denetle" Command="{Binding CheckCommand}" Margin="10,0,0,0" />
+        <Button Content="Güncellemeleri denetle" Command="{Binding CheckCommand}" Margin="10,0,0,0" />
       </StackPanel>
-      <TextBlock Text="Güncelleme sırasında veri toplama yaklaşık bir dakika durur. Ayarlar ve kayıtlar korunur." Style="{StaticResource FieldHint}" Margin="0,10,0,0" />
-      <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,24" />
-      <CheckBox Content="Yeni sürümü kendiliğinden kur" IsChecked="{Binding AutoInstall}" />
-      <StackPanel Orientation="Horizontal" Margin="30,12,0,0" IsEnabled="{Binding AutoInstall}">
-        <TextBlock Text="Kurulum saati" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
-        <Slider Minimum="0" Maximum="23" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" Width="220"
-                Margin="14,0" VerticalAlignment="Center" Value="{Binding Hour}" AutomationProperties.Name="Kurulum saati" />
-        <TextBlock Text="{Binding Hour, StringFormat='{}{0:00}:00'}" FontFamily="{StaticResource NumericFont}" FontSize="16" VerticalAlignment="Center" />
-      </StackPanel>
-      <TextBlock Text="Kapalıyken yeni sürüm yalnızca haber verilir, sen onaylayınca kurulur." Style="{StaticResource FieldHint}" Margin="30,8,0,0" />
+      <TextBlock Text="Program kendiliğinden güncellenmez. Güncelleme sırasında veri toplama kısa süre durur; ayarlar ve kayıtlar korunur." Style="{StaticResource FieldHint}" Margin="0,10,0,0" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>
