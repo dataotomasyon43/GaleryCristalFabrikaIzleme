@@ -28,6 +28,7 @@ try
     builder.Services.AddHostedService<HistoryWorker>();
     builder.Services.AddHostedService<MachineEventWorker>();
     builder.Services.AddHostedService<AlarmWorker>();
+    builder.Services.AddHostedService<BackupWorker>();
     builder.Services.AddSingleton<IReleaseSource>(_ =>
         new GitHubReleaseSource(GitHubReleaseSource.CreateClient(), GitHubReleaseSource.LatestReleaseUrl));
     builder.Services.AddHostedService<UpdateWorker>();

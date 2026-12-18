@@ -1,0 +1,34 @@
+<UserControl x:Class="FactoryMonitor.App.Views.BackupSettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="32,24" Width="600" HorizontalAlignment="Left">
+      <TextBlock Text="Otomatik yedekleme" Style="{StaticResource SubtitleText}" />
+      <TextBlock Text="Her gün saat 03:00'ten sonra yedek alınır; en yeni 14 yedek saklanır." Style="{StaticResource FieldHint}" Margin="0,5,0,18" />
+      <StackPanel Orientation="Horizontal">
+        <Button Content="Şimdi yedekle" Style="{StaticResource PrimaryButton}" Command="{Binding BackupNowCommand}" IsEnabled="{Binding NotBusy}" />
+        <Button Content="Klasörü aç" Command="{Binding OpenFolderCommand}" Margin="10,0,0,0" />
+      </StackPanel>
+      <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,14,0,0" />
+      <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,20" />
+      <TextBlock Text="Son yedekler" Style="{StaticResource FieldLabel}" />
+      <ItemsControl ItemsSource="{Binding Rows}" Margin="0,8,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid Margin="0,3">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="80" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{Binding Time}" />
+              <TextBlock Grid.Column="1" Text="{Binding Size}" />
+              <TextBlock Grid.Column="2" Text="{Binding Result}" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,20" />
+      <TextBlock Text="Geri yükleme" Style="{StaticResource SubtitleText}" />
+      <TextBlock Text="Geri yüklemek için programı ve veri toplamayı kapatıp yedek dosyasını veri klasörüne factory-monitor.db adıyla kopyalayın." Style="{StaticResource FieldHint}" TextWrapping="Wrap" Margin="0,5,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

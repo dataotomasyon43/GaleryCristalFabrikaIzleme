@@ -11,6 +11,7 @@
     <DataTemplate DataType="{x:Type vm:TagSettingsViewModel}"><v:TagSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MappingSettingsViewModel}"><v:MappingSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:AlarmSettingsViewModel}"><v:AlarmSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:BackupSettingsViewModel}"><v:BackupSettingsView /></DataTemplate>
   </UserControl.Resources>
   <Grid>
   <v:SettingsLockView DataContext="{Binding Lock}" Visibility="{Binding IsUnlocked, Converter={StaticResource VisibleWhen}, ConverterParameter=not}" />

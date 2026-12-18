@@ -47,6 +47,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddFactoryMonitorInfrastructure();
         builder.Services.AddSingleton<CollectorLauncher>();
         builder.Services.AddSingleton<DataStorageViewModel>();
+        builder.Services.AddSingleton<BackupSettingsViewModel>();
         builder.Services.AddSingleton<MachineSettingsViewModel>();
         builder.Services.AddSingleton<TagSettingsViewModel>();
         builder.Services.AddSingleton<IImagePicker, ImagePicker>();
