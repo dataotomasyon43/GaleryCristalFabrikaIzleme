@@ -4,6 +4,10 @@ Fabrikadaki makinelerin çalışma durumunu, elektrik ve gaz tüketimini izleyen
 
 **Durum:** Faz 1 ve 2 tamam. PLC haberleşmesi sahte Modbus sunucusuyla test edildi, gerçek PLC'de henüz denenmedi.
 
+## Sayfalar
+
+- **Ayarlar > Veri saklama:** her gün 03:00'ten sonra otomatik yedek, son yedeklerin listesi, "Şimdi yedekle" ve "Klasörü aç". Geri yükleme otomatik değil. Donanımda doğrulanmadı.
+
 ## Kurulum
 
 Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases sayfasından:
