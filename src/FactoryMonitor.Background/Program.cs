@@ -8,7 +8,7 @@ using FactoryMonitor.Infrastructure.Updates;
 using FactoryMonitor.Infrastructure.Logging;
 using Serilog;
 
-Log.Logger = LoggingSetup.CreateLogger("collector");
+Log.Logger = LoggingSetup.CreateLogger(LoggingSetup.CollectorLog);
 // Aynı veriyi iki toplayıcı yazmasın: ikinci kopya sessizce kapanır.
 using var single = FileLock.TryAcquire(Path.Combine(InfrastructureServices.DataDirectory, "collector.lock"));
 if (single is null) return;

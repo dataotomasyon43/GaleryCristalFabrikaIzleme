@@ -11,6 +11,7 @@ public interface IConfigurationStore
     Task<IReadOnlyList<PlcConnection>> GetConnectionsAsync(CancellationToken ct = default);
     /// <summary>Connection alanı dolu gelir.</summary>
     Task<IReadOnlyList<PlcTag>> GetTagsAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<ShiftDefinition>> GetShiftsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<EnergyTagMapping>> GetEnergyMappingsAsync(int? machineId, CancellationToken ct = default);
     Task<IReadOnlyList<GasTagMapping>> GetGasMappingsAsync(int? machineId, CancellationToken ct = default);
     Task<int?> GetRunningTagAsync(int machineId, CancellationToken ct = default);

@@ -31,7 +31,7 @@ public partial class App : System.Windows.Application
             parent.RaiseEvent(new MouseWheelEventArgs(wheel.MouseDevice, wheel.Timestamp, wheel.Delta) { RoutedEvent = UIElement.MouseWheelEvent });
         }));
         base.OnStartup(e);
-        Log.Logger = LoggingSetup.CreateLogger("app");
+        Log.Logger = LoggingSetup.CreateLogger(LoggingSetup.AppLog);
         DispatcherUnhandledException += OnUnhandledException;
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error(a.Exception, "Gözlenmeyen görev hatası"); a.SetObserved(); };
 
@@ -61,6 +61,8 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<EnergyAnalysisViewModel>();
         builder.Services.AddSingleton<AlarmsViewModel>();
         builder.Services.AddSingleton<AlarmSettingsViewModel>();
+        builder.Services.AddSingleton<GeneralSettingsViewModel>();
+        builder.Services.AddSingleton<LogViewerViewModel>();
         builder.Services.AddSingleton<FactoryMonitor.Reporting.ReportService>();
         builder.Services.AddSingleton<IReportFileSaver, ReportFileSaver>();
         builder.Services.AddSingleton<IReportPreviewer, ReportPreviewer>();

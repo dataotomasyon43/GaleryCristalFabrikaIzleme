@@ -26,6 +26,13 @@ public sealed class ConfigurationStore(IDbContextFactory<MonitorDbContext> facto
         return await db.PlcTags.AsNoTracking().Include(t => t.Connection).OrderBy(t => t.ConnectionId).ThenBy(t => t.Id).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ShiftDefinition>> GetShiftsAsync(CancellationToken ct = default)
+    {
+        await using var db = factory.CreateDbContext();
+        var shifts = await db.ShiftDefinitions.AsNoTracking().ToListAsync(ct);
+        return [.. shifts.OrderBy(s => s.StartTime).ThenBy(s => s.Id)];
+    }
+
     public async Task<IReadOnlyList<EnergyTagMapping>> GetEnergyMappingsAsync(int? machineId, CancellationToken ct = default)
     {
         await using var db = factory.CreateDbContext();

@@ -23,14 +23,15 @@ public sealed partial class SettingsViewModel : PageViewModel
     public SettingsViewModel(DataStorageViewModel storage, MachineSettingsViewModel machines, TagSettingsViewModel tags,
         ScreenSettingsViewModel screens, BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update,
         ChangePasswordViewModel password, SettingsLockViewModel settingsLock, AlarmSettingsViewModel alarms,
-        BackupSettingsViewModel backup, ConfigurationService configuration, ILoggerFactory loggers) : base("Ayarlar")
+        BackupSettingsViewModel backup, GeneralSettingsViewModel general, LogViewerViewModel logs,
+        ConfigurationService configuration, ILoggerFactory loggers) : base("Ayarlar")
     {
         SettingsSection Planned(string title, string icon, string phase, string text) =>
             new(title, icon, new PlannedPageViewModel(title, icon, phase, text));
 
         Sections =
         [
-            Planned("Genel ayarlar", "SlidersHorizontal", "Faz 9", "Vardiya saatleri ve okuma periyotları."),
+            new("Genel ayarlar", "SlidersHorizontal", general),
             new("Marka ve görünüm", "Palette", branding),
             new("Makine yönetimi", "Factory", machines),
             new("PLC bağlantıları", "Network", plc),
@@ -46,7 +47,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             new("Veri saklama", "Database", storage),
             new("Güncelleme", "Download", update),
             new("Yedekleme", "Archive", backup),
-            Planned("Loglar", "ScrollText", "Faz 9", "Haberleşme ve sistem kayıtları."),
+            new("Loglar", "ScrollText", logs),
         ];
         Selected = Sections.First(s => s.Page is DataStorageViewModel);
         Selected.IsSelected = true;

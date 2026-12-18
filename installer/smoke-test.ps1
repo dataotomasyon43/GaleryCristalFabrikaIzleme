@@ -96,7 +96,7 @@ if ($Mode -eq 'portable') {
     Click (Find $ae::NameProperty 'Ayarlar')
     if (Find $ae::NameProperty 'PLC bağlantıları') { throw 'Ayarlardan çıkınca yeniden kilitlenmedi' }
     Enter '1234'
-    foreach ($page in 'Makine yönetimi', 'PLC bağlantıları', 'Tag yönetimi', 'Enerji kaynakları', 'Gaz sayaçları', 'Veri saklama', 'Ayar şifresi', 'Enerji kaynakları') {
+    foreach ($page in 'Makine yönetimi', 'PLC bağlantıları', 'Tag yönetimi', 'Enerji kaynakları', 'Gaz sayaçları', 'Veri saklama', 'Ayar şifresi', 'Enerji kaynakları', 'Genel ayarlar', 'Loglar') {
         Click (Find $ae::NameProperty $page)
     }
     Click (Find $ae::NameProperty 'Alarm tanımları')
