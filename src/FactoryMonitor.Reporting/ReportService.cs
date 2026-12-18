@@ -12,7 +12,7 @@ public sealed record ReportMachine(int Id, string Name);
 /// <param name="ToDate">Yalnızca özel aralıkta: yerel bitiş günü (dahil).</param>
 public sealed record ReportRequest(string Key, DateTime? FromDate, DateTime? ToDate, IReadOnlyList<ReportMachine> Machines);
 
-public sealed class ReportService(ConsumptionService consumption, IHistoryStore history, TimeProvider time)
+public sealed class ReportService(ConsumptionService consumption, IHistoryStore history, IEnergyPriceStore priceStore, TimeProvider time)
 {
     public const string MissingDataText = "Bu aralıkta eksik veri var, toplam gerçek değerden düşük olabilir.";
     public const string NoDataText = "Bu aralıkta veri yok.";
@@ -54,10 +54,29 @@ public sealed class ReportService(ConsumptionService consumption, IHistoryStore 
 
         var names = machines.ToDictionary(m => m.Id, m => m.Name);
         var order = machines.Select((m, i) => (m.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        // Fiyat okunamazsa rapor maliyetsiz üretilir; tüketim raporu fiyat yüzünden başarısız olmaz.
+        var prices = EnergyPrices.None;
+        try { prices = await priceStore.LoadAsync(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
+        var unitPrice = gas ? prices.GasPerM3 : prices.ElectricityPerKwh;
+        var withCost = EnergyCost.IsUsable(unitPrice);
+
         var rows = data.OrderBy(r => r.StartUtc).ThenBy(r => order[r.MachineId])
-            .Select(r => (IReadOnlyList<object?>)[Calendar.ToLocal(r.StartUtc).ToString(hourly ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy"), names[r.MachineId], r.Value, r.Coverage]).ToList();
-        ReportColumn[] columns = [new("Dönem"), new("Makine"), new($"Tüketim ({unit})", ReportColumnKind.Number), new("Veri kapsamı", ReportColumnKind.Percent)];
-        IReadOnlyList<object?>? total = rows.Count == 0 ? null : ["Toplam", $"{machines.Count} makine", data.Sum(r => r.Value), null];
+            .Select(r =>
+            {
+                List<object?> row = [Calendar.ToLocal(r.StartUtc).ToString(hourly ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy"), names[r.MachineId], r.Value, r.Coverage];
+                if (withCost) row.Add(EnergyCost.Compute(r.Value, unitPrice));
+                return (IReadOnlyList<object?>)row;
+            }).ToList();
+        List<ReportColumn> columns = [new("Dönem"), new("Makine"), new($"Tüketim ({unit})", ReportColumnKind.Number), new("Veri kapsamı", ReportColumnKind.Percent)];
+        if (withCost) columns.Add(new($"Maliyet ({prices.Currency})", ReportColumnKind.Number));
+        IReadOnlyList<object?>? total = null;
+        if (rows.Count > 0)
+        {
+            List<object?> t = ["Toplam", $"{machines.Count} makine", data.Sum(r => r.Value), null];
+            if (withCost) t.Add(EnergyCost.Compute(data.Sum(r => r.Value), unitPrice));
+            total = t;
+        }
         var warning = data.Count == 0 ? NoDataText : data.Any(r => r.Coverage < MinCoverage) ? MissingDataText : null;
         return (columns, rows, total, warning);
     }

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
@@ -18,15 +19,21 @@ public sealed partial class ShiftRow(int id) : ObservableObject
     [ObservableProperty] public partial string End { get; set; } = "";
 }
 
-public sealed partial class GeneralSettingsViewModel(IConfigurationStore config, ILogger<GeneralSettingsViewModel> logger)
+public sealed partial class GeneralSettingsViewModel(IConfigurationStore config, IEnergyPriceStore prices, ILogger<GeneralSettingsViewModel> logger)
     : EditorViewModel("Genel ayarlar", logger)
 {
     public ObservableCollection<ShiftRow> Shifts { get; } = [];
+
+    [ObservableProperty] public partial string ElectricityPrice { get; set; } = "";
+    [ObservableProperty] public partial string GasPrice { get; set; } = "";
+    [ObservableProperty] public partial string Currency { get; set; } = EnergyPrices.DefaultCurrency;
 
     public override Task ActivateAsync() => GuardAsync(ReloadAsync);
 
     private async Task ReloadAsync()
     {
+        var current = await Task.Run(() => prices.LoadAsync());
+        (ElectricityPrice, GasPrice, Currency) = (PriceText(current.ElectricityPerKwh), PriceText(current.GasPerM3), current.Currency);
         var shifts = await Task.Run(() => config.GetShiftsAsync());
         Shifts.Clear();
         foreach (var s in shifts)
@@ -65,11 +72,31 @@ public sealed partial class GeneralSettingsViewModel(IConfigurationStore config,
             list.Add(new ShiftDefinition { Id = row.Id, Name = row.Name.Trim(), StartTime = start, EndTime = end });
         }
         if (ShiftSchedule.Validate(list) is { } error) { Show(error, true); return; }
+        if (!TryPrice(ElectricityPrice, out var electricity)) { Show("Elektrik birim fiyatı geçerli bir sayı olmalı (boş bırakılabilir).", true); return; }
+        if (!TryPrice(GasPrice, out var gas)) { Show("Gaz birim fiyatı geçerli bir sayı olmalı (boş bırakılabilir).", true); return; }
+        var currency = string.IsNullOrWhiteSpace(Currency) ? EnergyPrices.DefaultCurrency : Currency.Trim();
 
-        await Task.Run(async () => { foreach (var shift in list) await config.SaveAsync(shift); });
+        await Task.Run(async () =>
+        {
+            foreach (var shift in list) await config.SaveAsync(shift);
+            await prices.SaveAsync(new EnergyPrices(electricity, gas, currency));
+        });
         await ReloadAsync();
         Show("Kaydedildi.");
     });
+
+    private static string PriceText(double? price) => price is > 0 ? price.Value.ToString("0.####", CultureInfo.CurrentCulture) : "";
+
+    /// <summary>Boş metin geçerlidir (fiyat yok). Virgül ve nokta ondalık ayracı olarak kabul edilir.</summary>
+    private static bool TryPrice(string? text, out double? price)
+    {
+        price = null;
+        var t = text?.Trim().Replace(',', '.');
+        if (string.IsNullOrEmpty(t)) return true;
+        if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) || !double.IsFinite(v) || v < 0) return false;
+        price = v > 0 ? v : null;
+        return true;
+    }
 
     private static bool TryClock(string? text, out TimeOnly time) =>
         TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);

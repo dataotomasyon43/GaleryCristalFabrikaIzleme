@@ -24,6 +24,7 @@ public static class InfrastructureServices
         services.AddSingleton<ISettingsPassword, SettingsPassword>();
         services.AddSingleton<CollectorStore>();
         services.AddSingleton<IConfigurationStore, ConfigurationStore>();
+        services.AddSingleton<IEnergyPriceStore, EnergyPriceStore>();
         services.AddSingleton<IScreenStore, ScreenStore>();
         services.AddSingleton<IAlarmStore, AlarmStore>();
         services.AddSingleton<IHistoryStore, HistoryStore>();

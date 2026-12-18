@@ -21,6 +21,8 @@
       <TextBlock Text="{Binding RangeText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" AutomationProperties.AutomationId="EnergyRangeText" />
       <TextBlock Text="Bu aralıkta eksik veri var, toplam gerçek tüketimden düşük olabilir." Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                  Visibility="{Binding HasMissingData, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="EnergyMissingData" />
+      <TextBlock Text="{Binding CostSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                 Visibility="{Binding HasCost, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="EnergyCostSummary" />
     </StackPanel>
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="3*" MinHeight="180" /><RowDefinition Height="8" /><RowDefinition Height="2*" MinHeight="120" /></Grid.RowDefinitions>
@@ -31,7 +33,7 @@
         </Grid>
       </Border>
       <Border Grid.Row="2" Style="{StaticResource Panel}" Padding="0">
-        <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" EnableRowVirtualization="True">
+        <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" IsReadOnly="True" EnableRowVirtualization="True">
           <DataGrid.RowStyle>
             <Style TargetType="DataGridRow">
               <Style.Triggers><DataTrigger Binding="{Binding IsTotal}" Value="True"><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers>
@@ -41,7 +43,10 @@
             <DataGridTextColumn Header="Dönem" Binding="{Binding Period}" Width="240" />
             <DataGridTextColumn Header="Makine" Binding="{Binding Machine}" Width="220" />
             <DataGridTextColumn Header="Tüketim" Binding="{Binding Value}" Width="160" />
-            <DataGridTextColumn Header="Veri kapsamı" Binding="{Binding Coverage}" Width="*" />
+            <DataGridTextColumn Header="Veri kapsamı" Binding="{Binding Coverage}" Width="120" />
+            <DataGridTextColumn x:Name="ElectricityCostColumn" Header="Elektrik maliyeti" Binding="{Binding ElectricityCost}" Width="140" Visibility="Collapsed" />
+            <DataGridTextColumn x:Name="GasCostColumn" Header="Gaz maliyeti" Binding="{Binding GasCost}" Width="140" Visibility="Collapsed" />
+            <DataGridTextColumn x:Name="TotalCostColumn" Header="Toplam maliyet" Binding="{Binding TotalCost}" Width="*" Visibility="Collapsed" />
           </DataGrid.Columns>
         </DataGrid>
       </Border>

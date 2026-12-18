@@ -23,6 +23,14 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <Button Content="Vardiya ekle" Command="{Binding AddShiftCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+      <TextBlock Text="Maliyet" Style="{StaticResource SubtitleText}" Margin="0,28,0,0" />
+      <TextBlock Text="Fiyat boş veya 0 ise maliyet gösterilmez. Güncel birim fiyatla hesaplanır; fiyat geçmişi tutulmaz." Style="{StaticResource FieldHint}" />
+      <Grid Margin="0,14,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock Text="Elektrik birim fiyatı (para birimi/kWh)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ElectricityPrice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Elektrik birim fiyatı" /></StackPanel>
+        <StackPanel Grid.Column="2"><TextBlock Text="Gaz birim fiyatı (para birimi/m³)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding GasPrice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Gaz birim fiyatı" /></StackPanel>
+        <StackPanel Grid.Column="4"><TextBlock Text="Para birimi" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Currency, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Para birimi" /></StackPanel>
+      </Grid>
       <Button Content="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left" Margin="0,20,0,0" />
       <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,14,0,0" AutomationProperties.AutomationId="FormMessage" />
     </StackPanel>

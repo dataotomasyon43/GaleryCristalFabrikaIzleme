@@ -6,6 +6,7 @@ using FactoryMonitor.App.Controls;
 using FactoryMonitor.Application.History;
 using FactoryMonitor.Core.Enums;
 using FactoryMonitor.Core.Interfaces;
+using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Time;
 using Microsoft.Extensions.Logging;
 
@@ -19,7 +20,8 @@ public sealed record ChartKindOption(string Label, ChartKind Kind);
 
 public sealed record QuickRangeOption(string Label, Func<FactoryCalendar, DateTime, Period?> Resolve);
 
-public sealed record EnergyRow(string Period, string Machine, string Value, string Coverage, bool IsTotal);
+public sealed record EnergyRow(string Period, string Machine, string Value, string Coverage, bool IsTotal,
+    string ElectricityCost = "", string GasCost = "", string TotalCost = "");
 
 public sealed partial class MachineChoice(int id, string name, Action changed) : ObservableObject
 {
@@ -31,7 +33,7 @@ public sealed partial class MachineChoice(int id, string name, Action changed) :
     partial void OnIsSelectedChanged(bool value) => changed();
 }
 
-public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumption, IConfigurationStore config, TimeProvider time, ILogger<EnergyAnalysisViewModel> logger)
+public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumption, IConfigurationStore config, IEnergyPriceStore prices, TimeProvider time, ILogger<EnergyAnalysisViewModel> logger)
     : PageViewModel("Enerji Analizi")
 {
     public const string MissingDataText = "Bu aralıkta eksik veri var, toplam gerçek tüketimden düşük olabilir.";
@@ -81,6 +83,10 @@ public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumpti
     [ObservableProperty] public partial IReadOnlyList<ChartSeries>? ChartSeriesList { get; set; }
     [ObservableProperty] public partial IReadOnlyList<string>? ChartLabels { get; set; }
     [ObservableProperty] public partial string ChartUnit { get; set; } = "kWh";
+    [ObservableProperty] public partial bool HasCost { get; set; }
+    [ObservableProperty] public partial string CostSummary { get; set; } = "";
+
+    public const string CostHintText = "Güncel birim fiyatla hesaplanır.";
 
     public override async Task ActivateAsync()
     {
@@ -189,11 +195,41 @@ public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumpti
 
             const string format = "N1";
             var names = ids.ToDictionary(m => m.Id, m => m.Name);
-            var rows = data.OrderBy(r => r.StartUtc).ThenBy(r => ids.FindIndex(m => m.Id == r.MachineId))
-                .Select(r => new EnergyRow(PeriodText(step.Step, r.StartUtc, r.EndUtc), names[r.MachineId], $"{r.Value.ToString(format, CultureInfo.CurrentCulture)} {type.Unit}",
-                    r.Coverage.ToString("P0", CultureInfo.CurrentCulture), false)).ToList();
-            rows.Add(new("Toplam", $"{ids.Count} makine", $"{data.Sum(r => r.Value).ToString(format, CultureInfo.CurrentCulture)} {type.Unit}", "", true));
+            var price = await Task.Run(() => LoadPricesAsync());
+            if (version != _version) return;
+
+            // Maliyet için seçili olmayan enerji türünün tüketimi de gerekir; yalnızca fiyatı tanımlı tür okunur.
+            var other = EnergyTypes.First(t => t.Metric != type.Metric);
+            var otherData = price.HasAny && PriceOf(price, other) > 0
+                ? await Task.Run(() => consumption.GetAsync(query with { Metric = other.Metric }))
+                : null;
+            if (version != _version) return;
+            var elecData = type.Metric == AggregateMetric.ElectricityKwh ? data : otherData;
+            var gasData = type.Metric == AggregateMetric.GasM3 ? data : otherData;
+            var elecLookup = elecData?.ToDictionary(r => (r.MachineId, r.StartUtc));
+            var gasLookup = gasData?.ToDictionary(r => (r.MachineId, r.StartUtc));
+
+            double? Cost(Dictionary<(int, DateTime), ConsumptionRow>? lookup, ConsumptionRow r, double? unitPrice) =>
+                lookup is not null && lookup.TryGetValue((r.MachineId, r.StartUtc), out var x) ? EnergyCost.Compute(x.Value, unitPrice) : null;
+
+            double elecSum = 0, gasSum = 0;
+            bool elecAny = false, gasAny = false;
+            var rows = new List<EnergyRow>();
+            foreach (var r in data.OrderBy(r => r.StartUtc).ThenBy(r => ids.FindIndex(m => m.Id == r.MachineId)))
+            {
+                var e = price.HasElectricity ? Cost(elecLookup, r, price.ElectricityPerKwh) : null;
+                var g = price.HasGas ? Cost(gasLookup, r, price.GasPerM3) : null;
+                if (e is { } ev) { elecSum += ev; elecAny = true; }
+                if (g is { } gv) { gasSum += gv; gasAny = true; }
+                rows.Add(new EnergyRow(PeriodText(step.Step, r.StartUtc, r.EndUtc), names[r.MachineId], $"{r.Value.ToString(format, CultureInfo.CurrentCulture)} {type.Unit}",
+                    r.Coverage.ToString("P0", CultureInfo.CurrentCulture), false,
+                    EnergyCost.Format(e, price.Currency), EnergyCost.Format(g, price.Currency), EnergyCost.Format(EnergyCost.Total(e, g), price.Currency)));
+            }
+            double? elecTotal = elecAny ? elecSum : null, gasTotal = gasAny ? gasSum : null, grand = EnergyCost.Total(elecTotal, gasTotal);
+            rows.Add(new("Toplam", $"{ids.Count} makine", $"{data.Sum(r => r.Value).ToString(format, CultureInfo.CurrentCulture)} {type.Unit}", "", true,
+                EnergyCost.Format(elecTotal, price.Currency), EnergyCost.Format(gasTotal, price.Currency), EnergyCost.Format(grand, price.Currency)));
             Show(null, rows, series, type, data.Any(r => r.Coverage < MinCoverage), labels);
+            (HasCost, CostSummary) = price.HasAny ? (true, $"Toplam maliyet: {EnergyCost.Format(grand, price.Currency)} (elektrik {EnergyCost.Format(elecTotal, price.Currency)}, gaz {EnergyCost.Format(gasTotal, price.Currency)}). {CostHintText}") : (false, "");
         }
         catch (Exception ex)
         {
@@ -202,9 +238,22 @@ public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumpti
         }
     }
 
+    private async Task<EnergyPrices> LoadPricesAsync()
+    {
+        try { return await prices.LoadAsync(); }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Birim fiyatlar okunamadı");
+            return EnergyPrices.None;
+        }
+    }
+
+    private static double? PriceOf(EnergyPrices p, EnergyTypeOption t) => t.Metric == AggregateMetric.GasM3 ? p.GasPerM3 : p.ElectricityPerKwh;
+
     private void Show(string? message, IReadOnlyList<EnergyRow> rows, IReadOnlyList<ChartSeries> series, EnergyTypeOption type, bool missing, IReadOnlyList<string>? labels = null)
     {
         Rows.Clear();
+        (HasCost, CostSummary) = (false, "");
         foreach (var r in rows) Rows.Add(r);
         (Message, HasMissingData, ChartSeriesList, ChartLabels, ChartUnit) = (message, missing, series, labels ?? Array.Empty<string>(), type.Unit);
     }
