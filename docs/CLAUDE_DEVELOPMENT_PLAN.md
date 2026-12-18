@@ -11,16 +11,15 @@
 | 7 | Olay geçmişi ekranı, örnekleme, özetler, trend göstergesinin kalıcı geçmişi (şimdi bellekte, program kapanınca silinir), taşma ve eksik veri yönetimi, ham örnekler için saklama süresi (SQLite dosyası sınırsız büyümemeli) | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
 | 8 | Excel, PDF, yazdırma, şablonlar | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
 | 9 | Alarm, duruş, ton başına enerji, maliyet, vardiya, kullanıcılar (marka ayarı yalnızca yöneticiye açılacak) | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
-| 10 | Uzun süreli test, yedekleme, kurulum paketi | Kısmen: yedekleme tamam (T14 Result). Uzun süreli test ve kurulum paketi açık |
+| 10 | Uzun süreli test, yedekleme, kurulum paketi | Kısmen: yedekleme (T14) ve Velopack kurulum/elle güncelleme tamam. Uzun süreli test açık |
 
 Not: Faz 5-9 görevlerinin dosyalarında "BLOCKED" yazıyor çünkü ajanlar build.ps1 çalıştıramadı. 18.12.2026 tarihinde build.ps1 elle çalıştırıldı, derleme ve tüm testler geçti.
 
 ## Kalanlar
 
-- Üretim tonajı: makine başına üretim sayacı tag'i Ayarlar'dan seçilir (T19), adres uydurulmaz (Faz 9)
-- Maliyet hesabı (Faz 9)
-- Kullanıcılar ve roller (Faz 9)
-- Ana sayfa düzen editörü (Faz 5 KPI düzeni)
+T17 PDF dışa aktarım, T18 maliyet, T19 üretim analizi (üretim sayacı tag'i Ayarlar'dan seçilir, adres uydurulmaz), T20 kullanıcılar ve roller, T21 ana sayfa KPI düzeni bitti; 18.12.2026 build.ps1 ile derleme ve tüm testler geçti. Ekranda görsel kontrol bekliyor.
+
+- Gerçek PLC ile saha testi (Faz 2)
 - Uzun süreli test (Faz 10)
 
 ## Faz 2 saha testi
