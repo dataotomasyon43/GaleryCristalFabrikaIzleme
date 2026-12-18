@@ -115,6 +115,17 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
             await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.GasM3, hour, CounterMath.Compute(hour, samples), ct);
         }
 
+        // Üretim sayacı (ton): makineye Ayarlar'dan atanan tag'in dakikalık örneklerinden, kWh ile aynı kurallarla.
+        var productionTags = await db.MachineTagMappings.AsNoTracking().Where(m => m.Role == MachineTagRole.ProductionCounter)
+            .Select(m => new { m.MachineId, m.TagId }).ToListAsync(ct);
+        foreach (var pt in productionTags)
+        {
+            var q = db.TagSamples.AsNoTracking()
+                .Where(s => s.TagId == pt.TagId && s.Quality == DataQuality.Good && s.Value != null && !s.IsSimulated && s.TimestampUtc < hour.EndUtc);
+            var samples = await LoadAsync(q.Select(s => new Row { At = s.TimestampUtc, Value = s.Value }), hour, ct);
+            await UpsertAsync(db.HourlyAggregates, pt.MachineId, AggregateMetric.ProductionTon, hour, CounterMath.Compute(hour, samples), ct);
+        }
+
         // Çalışma süresi: gerçek (simüle olmayan) olaylardan; henüz bitmemiş saatte yalnızca geçen kısım sayılır.
         var machinesWithEvents = await db.MachineEvents.AsNoTracking()
             .Where(e => !e.IsSimulated && e.TimestampUtc < hour.EndUtc).Select(e => e.MachineId).Distinct().ToListAsync(ct);

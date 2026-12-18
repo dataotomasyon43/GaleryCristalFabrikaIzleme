@@ -59,6 +59,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<UpdateViewModel>();
         builder.Services.AddSingleton<EventHistoryViewModel>();
         builder.Services.AddSingleton<EnergyAnalysisViewModel>();
+        builder.Services.AddSingleton<ProductionAnalysisViewModel>();
         builder.Services.AddSingleton<AlarmsViewModel>();
         builder.Services.AddSingleton<AlarmSettingsViewModel>();
         builder.Services.AddSingleton<GeneralSettingsViewModel>();

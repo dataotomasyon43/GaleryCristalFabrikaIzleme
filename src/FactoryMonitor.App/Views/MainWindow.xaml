@@ -9,6 +9,7 @@
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:EventHistoryViewModel}"><v:EventHistoryView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:EnergyAnalysisViewModel}"><v:EnergyAnalysisView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ProductionAnalysisViewModel}"><v:ProductionAnalysisView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><v:ReportsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:AlarmsViewModel}"><v:AlarmsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlannedPageViewModel}"><v:PlannedPageView /></DataTemplate>

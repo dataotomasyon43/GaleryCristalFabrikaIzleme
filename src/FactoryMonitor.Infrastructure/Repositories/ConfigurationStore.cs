@@ -45,19 +45,27 @@ public sealed class ConfigurationStore(IDbContextFactory<MonitorDbContext> facto
         return await db.GasTagMappings.AsNoTracking().Include(m => m.Tag).Where(m => m.MachineId == machineId).ToListAsync(ct);
     }
 
-    public async Task<int?> GetRunningTagAsync(int machineId, CancellationToken ct = default)
+    public Task<int?> GetRunningTagAsync(int machineId, CancellationToken ct = default) => GetMachineTagAsync(machineId, MachineTagRole.Running, ct);
+
+    public Task SetRunningTagAsync(int machineId, int? tagId, CancellationToken ct = default) => SetMachineTagAsync(machineId, MachineTagRole.Running, tagId, ct);
+
+    public Task<int?> GetProductionTagAsync(int machineId, CancellationToken ct = default) => GetMachineTagAsync(machineId, MachineTagRole.ProductionCounter, ct);
+
+    public Task SetProductionTagAsync(int machineId, int? tagId, CancellationToken ct = default) => SetMachineTagAsync(machineId, MachineTagRole.ProductionCounter, tagId, ct);
+
+    private async Task<int?> GetMachineTagAsync(int machineId, MachineTagRole role, CancellationToken ct)
     {
         await using var db = factory.CreateDbContext();
-        return await db.MachineTagMappings.Where(m => m.MachineId == machineId && m.Role == MachineTagRole.Running)
+        return await db.MachineTagMappings.Where(m => m.MachineId == machineId && m.Role == role)
             .Select(m => (int?)m.TagId).FirstOrDefaultAsync(ct);
     }
 
-    public async Task SetRunningTagAsync(int machineId, int? tagId, CancellationToken ct = default)
+    private async Task SetMachineTagAsync(int machineId, MachineTagRole role, int? tagId, CancellationToken ct)
     {
         await using var db = factory.CreateDbContext();
-        var row = await db.MachineTagMappings.FirstOrDefaultAsync(m => m.MachineId == machineId && m.Role == MachineTagRole.Running, ct);
+        var row = await db.MachineTagMappings.FirstOrDefaultAsync(m => m.MachineId == machineId && m.Role == role, ct);
         if (tagId is not { } id) { if (row is not null) db.Remove(row); }
-        else if (row is null) db.Add(new MachineTagMapping { MachineId = machineId, Role = MachineTagRole.Running, TagId = id });
+        else if (row is null) db.Add(new MachineTagMapping { MachineId = machineId, Role = role, TagId = id });
         else row.TagId = id;
         await db.SaveChangesAsync(ct);
     }

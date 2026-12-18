@@ -145,6 +145,54 @@ public sealed class HistoryStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rebuild_uses_mapped_production_counter_and_skips_simulated_and_unmapped()
+    {
+        var hour = new Period(Minute.Date.AddHours(10), Minute.Date.AddHours(11));
+        int counter, unmappedTag;
+        await using (var db = _factory.CreateDbContext())
+        {
+            var conn = await db.PlcConnections.SingleAsync(c => c.MachineId == _machine, Ct);
+            var (c1, c2) = (new PlcTag { Name = "ton", Address = "D10", DataType = TagDataType.Float32, Connection = conn }, new PlcTag { Name = "other", Address = "D11", DataType = TagDataType.Float32, Connection = conn });
+            db.AddRange(c1, c2, new MachineTagMapping { MachineId = _machine, Role = MachineTagRole.ProductionCounter, Tag = c1 });
+            await db.SaveChangesAsync(Ct);
+            (counter, unmappedTag) = (c1.Id, c2.Id);
+
+            // 09:59 başlangıç noktası; sayaç dakikada 0,1 ton artar (60 dk = 6 ton). 10:30'daki simüle örnek aykırı değer ve özete girmemeli.
+            for (var m = -1; m < 60; m++)
+            {
+                db.TagSamples.Add(new TagSample { TagId = counter, TimestampUtc = hour.StartUtc.AddMinutes(m), Value = m == 30 ? 99999 : 50 + 0.1 * (m + 1), Quality = DataQuality.Good, IsSimulated = m == 30 });
+                db.TagSamples.Add(new TagSample { TagId = unmappedTag, TimestampUtc = hour.StartUtc.AddMinutes(m), Value = 1000 + m, Quality = DataQuality.Good });
+            }
+            await db.SaveChangesAsync(Ct);
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            await _store.RebuildHourAsync(hour, Ct);
+            await _store.RebuildDayAsync(FactoryCalendar.Istanbul.Day(hour.StartUtc), Ct);
+        }
+
+        await using var check = _factory.CreateDbContext();
+        var rows = await check.HourlyAggregates.Where(a => a.MachineId == _machine && a.Metric == AggregateMetric.ProductionTon).ToListAsync(Ct);
+        var row = Assert.Single(rows);
+        Assert.Equal(AggregateSource.PcComputed, row.Source);
+        Assert.Equal(6, row.Value, 6);
+        Assert.False(row.IsSimulated);
+        var day = await check.DailyAggregates.SingleAsync(a => a.MachineId == _machine && a.Metric == AggregateMetric.ProductionTon, Ct);
+        Assert.Equal(6, day.Value, 6);
+    }
+
+    [Fact]
+    public async Task Rebuild_without_production_mapping_makes_no_production_row()
+    {
+        var hour = new Period(Minute.Date.AddHours(10), Minute.Date.AddHours(11));
+        await _store.RebuildHourAsync(hour, Ct);
+
+        await using var check = _factory.CreateDbContext();
+        Assert.False(await check.HourlyAggregates.AnyAsync(a => a.Metric == AggregateMetric.ProductionTon, Ct));
+    }
+
+    [Fact]
     public async Task Old_rows_are_deleted()
     {
         var cutoff = Minute;

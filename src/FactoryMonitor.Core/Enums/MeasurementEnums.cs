@@ -31,7 +31,8 @@ public enum GasMetric
     SinceLastStart, PreviousRun,
 }
 
-public enum MachineTagRole { Running }
+/// <summary>Running: çalışıyor biti. ProductionCounter: kümülatif üretim sayacı (ton).</summary>
+public enum MachineTagRole { Running, ProductionCounter }
 
 public enum AggregateMetric { ElectricityKwh, GasM3, ProductionTon, RunSeconds }
 

@@ -18,6 +18,8 @@
         <StackPanel Margin="0,14,0,0"><TextBlock Text="Açıklama (isteğe bağlı)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Açıklama (isteğe bağlı)" /></StackPanel>
         <StackPanel Margin="0,14,0,0"><TextBlock Text="Çalışıyor bilgisi" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding RunningTags}" SelectedItem="{Binding RunningTag}" DisplayMemberPath="Label" AutomationProperties.Name="Çalışıyor bilgisi" /></StackPanel>
         <TextBlock Text="Makinenin kendi PLC'sindeki çalışma biti. Listede görünmesi için önce o PLC'ye Bool tipinde bir tag ekleyin." Style="{StaticResource FieldHint}" />
+        <StackPanel Margin="0,14,0,0"><TextBlock Text="Üretim sayacı (ton)" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding ProductionTags}" SelectedItem="{Binding ProductionTag}" DisplayMemberPath="Label" AutomationProperties.Name="Üretim sayacı" /></StackPanel>
+        <TextBlock Text="Makinenin PLC'sindeki kümülatif üretim sayacı (ton). Listede görünmesi için önce o PLC'ye sayısal bir tag ekleyin. Seçilmezse Üretim Analizi bu makine için veri göstermez." Style="{StaticResource FieldHint}" />
         <TextBlock Text="Simge" Style="{StaticResource FieldLabel}" Margin="0,14,0,5" />
         <ListBox ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}" AutomationProperties.Name="Simge">
           <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8" /></ItemsPanelTemplate></ListBox.ItemsPanel>

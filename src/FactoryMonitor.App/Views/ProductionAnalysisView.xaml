@@ -1,0 +1,48 @@
+<UserControl x:Class="FactoryMonitor.App.Views.ProductionAnalysisView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DockPanel Margin="20,16">
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="110" /><ColumnDefinition Width="12" /><ColumnDefinition Width="150" /><ColumnDefinition Width="12" />
+        <ColumnDefinition Width="140" /><ColumnDefinition Width="12" /><ColumnDefinition Width="140" /><ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="Adım" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}" DisplayMemberPath="Label" AutomationProperties.Name="Adım" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Aralık" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding QuickRanges}" SelectedItem="{Binding SelectedRange}" DisplayMemberPath="Label" AutomationProperties.Name="Aralık" /></StackPanel>
+      <StackPanel Grid.Column="4"><TextBlock Text="Başlangıç" Style="{StaticResource FieldLabel}" /><DatePicker SelectedDate="{Binding FromDate}" Height="36" AutomationProperties.Name="Başlangıç tarihi" /></StackPanel>
+      <StackPanel Grid.Column="6"><TextBlock Text="Bitiş" Style="{StaticResource FieldLabel}" /><DatePicker SelectedDate="{Binding ToDate}" Height="36" AutomationProperties.Name="Bitiş tarihi" /></StackPanel>
+    </Grid>
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <TextBlock Text="Makineler" Style="{StaticResource FieldLabel}" />
+      <ItemsControl ItemsSource="{Binding Machines}" AutomationProperties.Name="Makineler">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,18,4" /></DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding RangeText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" AutomationProperties.AutomationId="ProductionRangeText" />
+      <TextBlock Text="{Binding Notice}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                 Visibility="{Binding Notice, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="ProductionNotice" />
+      <TextBlock Text="Bu aralıkta eksik veri var, değerler gerçek değerden düşük olabilir." Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                 Visibility="{Binding HasMissingData, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="ProductionMissingData" />
+    </StackPanel>
+    <Border Style="{StaticResource Panel}" Padding="0">
+      <Grid>
+        <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" EnableRowVirtualization="True">
+          <DataGrid.RowStyle>
+            <Style TargetType="DataGridRow">
+              <Style.Triggers><DataTrigger Binding="{Binding IsTotal}" Value="True"><Setter Property="FontWeight" Value="Bold" /></DataTrigger></Style.Triggers>
+            </Style>
+          </DataGrid.RowStyle>
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Dönem" Binding="{Binding Period}" Width="200" />
+            <DataGridTextColumn Header="Makine" Binding="{Binding Machine}" Width="180" />
+            <DataGridTextColumn Header="Tonaj" Binding="{Binding Tonnage}" Width="130" />
+            <DataGridTextColumn Header="Çalışma süresi" Binding="{Binding RunTime}" Width="130" />
+            <DataGridTextColumn Header="Duruş süresi" Binding="{Binding StopTime}" Width="130" />
+            <DataGridTextColumn Header="Elektrik" Binding="{Binding Kwh}" Width="130" />
+            <DataGridTextColumn Header="kWh/ton" Binding="{Binding KwhPerTon}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Text="{Binding Message}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                   Visibility="{Binding Message, Converter={StaticResource VisibleWhen}}" AutomationProperties.AutomationId="ProductionMessage" />
+      </Grid>
+    </Border>
+  </DockPanel>
+</UserControl>

@@ -36,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly NavItem _settingsItem;
     private readonly EventHistoryViewModel _events;
     private readonly EnergyAnalysisViewModel _energy;
+    private readonly ProductionAnalysisViewModel _production;
     private readonly ReportsViewModel _reports;
     private readonly IBrandingStore _brandingStore;
     private readonly CollectorLauncher _collector;
@@ -59,27 +60,22 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool IsSimulated { get; set; }
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
-        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy,
+        ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy, ProductionAnalysisViewModel production,
         ReportsViewModel reports, AlarmsViewModel alarms, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
     {
         Alarms = alarms;
-        (_events, _energy, _reports) = (events, energy, reports);
+        (_events, _energy, _reports, _production) = (events, energy, reports, production);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
         _home = new DashboardViewModel(OpenMachine, consumption, time, homeLogger);
         _collector = collector;
         _screens = screens;
 
-        NavItem Planned(string title, string icon, string phase, string text)
-        {
-            var page = new PlannedPageViewModel(title, icon, phase, text);
-            return new NavItem(title, icon, () => page);
-        }
         MainItems =
         [
             new("Ana Sayfa", "LayoutDashboard", () => _home),
             new("Enerji Analizi", "ChartColumn", () => _energy),
-            Planned("Üretim Analizi", "ChartLine", "Faz 9", "Tonaj, çalışma ve duruş süreleri, ton başına enerji."),
+            new("Üretim Analizi", "ChartLine", () => _production),
             new("Raporlar", "FileText", () => _reports),
             new("Alarmlar", "BellRing", () => Alarms),
             new("Olay Geçmişi", "History", () => _events),

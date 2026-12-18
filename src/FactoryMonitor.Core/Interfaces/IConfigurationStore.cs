@@ -16,6 +16,8 @@ public interface IConfigurationStore
     Task<IReadOnlyList<GasTagMapping>> GetGasMappingsAsync(int? machineId, CancellationToken ct = default);
     Task<int?> GetRunningTagAsync(int machineId, CancellationToken ct = default);
     Task SetRunningTagAsync(int machineId, int? tagId, CancellationToken ct = default);
+    Task<int?> GetProductionTagAsync(int machineId, CancellationToken ct = default);
+    Task SetProductionTagAsync(int machineId, int? tagId, CancellationToken ct = default);
 
     /// <summary>Id sıfırsa ekler, değilse günceller. İlişkili nesnelere dokunmaz.</summary>
     Task SaveAsync<T>(T entity, CancellationToken ct = default) where T : class;

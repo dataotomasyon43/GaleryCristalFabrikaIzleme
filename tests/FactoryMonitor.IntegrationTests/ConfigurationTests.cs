@@ -81,6 +81,26 @@ public sealed class ConfigurationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Production_tag_is_stored_separately_from_running_tag()
+    {
+        var (m, c) = await AddMachineAsync();
+        var running = new PlcTag { ConnectionId = c.Id, Name = "Çalışıyor", Address = "M100", DataType = TagDataType.Bool };
+        var ton = new PlcTag { ConnectionId = c.Id, Name = "Ton", Address = "D100", DataType = TagDataType.UInt16 };
+        Assert.Null(await _service.SaveTagAsync(running, Ct));
+        Assert.Null(await _service.SaveTagAsync(ton, Ct));
+        await _store.SetRunningTagAsync(m.Id, running.Id, Ct);
+        Assert.Null(await _store.GetProductionTagAsync(m.Id, Ct));
+
+        await _store.SetProductionTagAsync(m.Id, ton.Id, Ct);
+        Assert.Equal(ton.Id, await _store.GetProductionTagAsync(m.Id, Ct));
+        Assert.Equal(running.Id, await _store.GetRunningTagAsync(m.Id, Ct));
+
+        await _store.SetProductionTagAsync(m.Id, null, Ct);
+        Assert.Null(await _store.GetProductionTagAsync(m.Id, Ct));
+        Assert.Equal(running.Id, await _store.GetRunningTagAsync(m.Id, Ct));
+    }
+
+    [Fact]
     public async Task Machine_tags_reach_the_dashboard_store()
     {
         var (m, c) = await AddMachineAsync();
