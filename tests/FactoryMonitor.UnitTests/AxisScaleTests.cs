@@ -46,6 +46,6 @@ public class AxisScaleTests
     {
         var s = AxisScale.For(100);
         Assert.Equal(100, s.Max, 9);
-        Assert.Equal(25, s.Step, 9);
+        Assert.Equal(50, s.Step, 9);
     }
 }

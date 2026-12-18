@@ -40,7 +40,7 @@ public sealed partial class EnergyAnalysisViewModel(ConsumptionService consumpti
     private static readonly string[] SeriesBrushes = ["ChartSeries1Brush", "ChartSeries2Brush", "ChartSeries3Brush", "ChartSeries4Brush", "ChartSeries5Brush", "ChartSeries6Brush"];
     private static readonly FactoryCalendar Calendar = FactoryCalendar.Istanbul;
 
-    private bool _loading, _refreshQueued;
+    private bool _loading;
     private int _version;
 
     public IReadOnlyList<EnergyTypeOption> EnergyTypes { get; } =

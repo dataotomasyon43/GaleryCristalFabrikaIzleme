@@ -18,7 +18,7 @@ public sealed class ReportPreviewer : IReportPreviewer
         var window = new ReportPreviewWindow(ReportPrinter.Build(report))
         {
             Title = report.Title,
-            Owner = Application.Current.MainWindow,
+            Owner = System.Windows.Application.Current.MainWindow,
         };
         window.Show();
     }

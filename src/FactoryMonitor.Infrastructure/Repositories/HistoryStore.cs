@@ -104,14 +104,14 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
             // Yalnızca gerçek ve iyi kaliteli örnekler; simüle örnek özete girmez.
             var q = db.EnergySamples.AsNoTracking()
                 .Where(s => s.MachineId == id && s.Quality == DataQuality.Good && s.TotalKwh != null && !s.IsSimulated && s.TimestampUtc < hour.EndUtc);
-            var samples = await LoadAsync(q.Select(s => new Row(s.TimestampUtc, s.TotalKwh)), hour, ct);
+            var samples = await LoadAsync(q.Select(s => new Row { At = s.TimestampUtc, Value = s.TotalKwh }), hour, ct);
             await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.ElectricityKwh, hour, CounterMath.Compute(hour, samples), ct);
         }
         foreach (var id in gasMachines)
         {
             var q = db.GasSamples.AsNoTracking()
                 .Where(s => s.MachineId == id && s.Quality == DataQuality.Good && s.TotalM3 != null && !s.IsSimulated && s.TimestampUtc < hour.EndUtc);
-            var samples = await LoadAsync(q.Select(s => new Row(s.TimestampUtc, s.TotalM3)), hour, ct);
+            var samples = await LoadAsync(q.Select(s => new Row { At = s.TimestampUtc, Value = s.TotalM3 }), hour, ct);
             await UpsertAsync(db.HourlyAggregates, id, AggregateMetric.GasM3, hour, CounterMath.Compute(hour, samples), ct);
         }
 
@@ -196,7 +196,7 @@ public sealed class HistoryStore(IDbContextFactory<MonitorDbContext> factory) : 
     }
 
     /// <summary>Saatin örnekleri ile saatten önceki son örneği (başlangıç noktası) getirir.</summary>
-    private sealed record Row(DateTime At, double? Value);
+    private sealed class Row { public DateTime At { get; init; } public double? Value { get; init; } }
 
     private static async Task<List<CounterSample>> LoadAsync(IQueryable<Row> rows, Period hour, CancellationToken ct)
     {

@@ -45,7 +45,7 @@ public static class ExcelExporter
 
         ws.SheetView.FreezeRows(header);
         // Başlık bloğu uzun metinleri sütun genişliğini şişirmesin: yalnızca tablo aralığına göre ayarlanır.
-        ws.Range(header, 1, Math.Max(row, header), cols).Columns().AdjustToContents();
+        for (var c = 1; c <= cols; c++) ws.Column(c).AdjustToContents(header, Math.Max(row, header));
         foreach (var c in ws.ColumnsUsed()) if (c.Width < 12) c.Width = 12;
         AddLogo(ws, report.Logo, cols);
 
