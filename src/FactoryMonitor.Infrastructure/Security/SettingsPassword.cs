@@ -11,7 +11,7 @@ public sealed class SettingsPassword(IDbContextFactory<MonitorDbContext> factory
     /// <summary>Kullanıcı değiştirene kadar geçerli ilk şifre.</summary>
     private const string Default = "1234";
     /// <summary>Servis şifresi: kullanıcı şifresi unutulsa veya veritabanı açılmasa da geçerlidir.</summary>
-    private const string ServiceHash = "100000.hX01Yrh4hl3bn+Soug6MQg==.mEAiT4qOoPitQ2o46Gy4dljefCQSEBSPwL0UgADqxqw=";
+    internal const string ServiceHash = "100000.hX01Yrh4hl3bn+Soug6MQg==.mEAiT4qOoPitQ2o46Gy4dljefCQSEBSPwL0UgADqxqw=";
 
     public async Task<bool> VerifyAsync(string password, CancellationToken ct = default)
     {

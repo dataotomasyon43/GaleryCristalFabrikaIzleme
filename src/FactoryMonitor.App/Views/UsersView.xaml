@@ -1,0 +1,43 @@
+<UserControl x:Class="FactoryMonitor.App.Views.UsersView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="clr-namespace:FactoryMonitor.App.Services">
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="280" /><ColumnDefinition /></Grid.ColumnDefinitions>
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" Padding="12">
+      <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.AutomationId="UserList">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+              <StackPanel>
+                <TextBlock Text="{Binding UserName}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding RoleText}" Style="{StaticResource CaptionText}" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="32,24" Width="360" HorizontalAlignment="Left">
+        <TextBlock Text="Seçili kullanıcı" Style="{StaticResource SubtitleText}" />
+        <TextBlock Text="Listeden bir kullanıcı seçin. Son etkin yönetici pasif yapılamaz veya rolü düşürülemez." Style="{StaticResource FieldHint}" Margin="0,5,0,14" TextWrapping="Wrap" />
+        <TextBlock Text="Yeni şifre" Style="{StaticResource FieldLabel}" />
+        <PasswordBox s:PasswordBinding.Value="{Binding ChangedPassword}" MaxLength="32" AutomationProperties.Name="Yeni şifre" />
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <Button Content="Şifreyi değiştir" Style="{StaticResource PrimaryButton}" Command="{Binding ChangePasswordCommand}" />
+          <Button Content="Etkin / pasif" Command="{Binding ToggleActiveCommand}" Margin="8,0,0,0" />
+          <Button Content="Rolü değiştir" Command="{Binding ToggleRoleCommand}" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <TextBlock Text="Yeni kullanıcı" Style="{StaticResource SubtitleText}" Margin="0,32,0,0" />
+        <TextBlock Text="Kullanıcı adı" Style="{StaticResource FieldLabel}" Margin="0,14,0,5" />
+        <TextBox Text="{Binding NewUserName, UpdateSourceTrigger=PropertyChanged}" MaxLength="32" AutomationProperties.Name="Kullanıcı adı" />
+        <TextBlock Text="Rol" Style="{StaticResource FieldLabel}" Margin="0,14,0,5" />
+        <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding NewUserRole}" AutomationProperties.Name="Rol" />
+        <TextBlock Text="Şifre (en az 4 karakter)" Style="{StaticResource FieldLabel}" Margin="0,14,0,5" />
+        <PasswordBox s:PasswordBinding.Value="{Binding NewUserPassword}" MaxLength="32" AutomationProperties.Name="Şifre" />
+        <Button Content="Kullanıcı ekle" Style="{StaticResource PrimaryButton}" Command="{Binding AddCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+        <TextBlock Text="{Binding Message}" Tag="{Binding IsError}" Style="{StaticResource FormMessage}" Margin="0,14,0,0" AutomationProperties.AutomationId="FormMessage" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

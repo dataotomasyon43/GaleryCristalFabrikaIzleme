@@ -22,6 +22,7 @@ public static class InfrastructureServices
         services.AddSingleton<IMonitorStore>(sp => sp.GetRequiredService<MonitorStore>());
         services.AddSingleton<ICollectorHeartbeat>(sp => sp.GetRequiredService<MonitorStore>());
         services.AddSingleton<ISettingsPassword, SettingsPassword>();
+        services.AddSingleton<IUserStore, UserStore>();
         services.AddSingleton<CollectorStore>();
         services.AddSingleton<IConfigurationStore, ConfigurationStore>();
         services.AddSingleton<IEnergyPriceStore, EnergyPriceStore>();

@@ -1,5 +1,6 @@
 using FactoryMonitor.Core.Entities;
 using FactoryMonitor.Core.Enums;
+using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Infrastructure.Configuration;
 using FactoryMonitor.Infrastructure.Database;
@@ -268,6 +269,64 @@ public sealed class DatabaseTests : IDisposable
         Assert.False(await p.VerifyAsync("1234", Ct));
         await using var db = _factory.CreateDbContext();
         Assert.DoesNotContain("yeni", (await db.SystemSettings.SingleAsync(s => s.Key == "security.settingsPassword", Ct)).Value);
+    }
+
+    [Fact]
+    public async Task Legacy_settings_password_becomes_the_yonetici_user()
+    {
+        await _manager.InitializeAsync(Ct);
+        var users = new UserStore(_factory, PasswordHash.Create("servis"));
+        // Eski şifre yok: kullanıcı oluşmaz, ayarlar açık kalır.
+        Assert.False(await users.HasUsersAsync(Ct));
+
+        await new SettingsPassword(_factory).ChangeAsync("eski sifre", Ct);
+        Assert.True(await users.HasUsersAsync(Ct));
+        var list = await users.ListAsync(Ct);
+        var u = Assert.Single(list);
+        Assert.Equal("yonetici", u.UserName);
+        Assert.Equal(UserRoles.Admin, u.Role);
+        Assert.NotNull(await users.AuthenticateAsync("Yonetici", "eski sifre", Ct));
+        Assert.Null(await users.AuthenticateAsync("yonetici", "yanlis", Ct));
+        Assert.Null(await users.AuthenticateAsync("baska", "eski sifre", Ct));
+        Assert.Equal(UserRoles.Admin, (await users.AuthenticateAsync("servis", "servis", Ct))?.Role);
+
+        // İkinci çağrı yinelenen kullanıcı oluşturmaz.
+        Assert.Single(await users.ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Last_active_admin_cannot_be_deactivated_or_demoted()
+    {
+        await _manager.InitializeAsync(Ct);
+        var users = new UserStore(_factory);
+        Assert.Null(await users.AddAsync("admin1", UserRoles.Admin, "parola1", Ct));
+        Assert.Null(await users.AddAsync("op1", UserRoles.Operator, "parola2", Ct));
+        Assert.NotNull(await users.AddAsync("ADMIN1", UserRoles.Operator, "parola3", Ct));
+        var admin = (await users.ListAsync(Ct)).Single(x => x.UserName == "admin1");
+
+        Assert.NotNull(await users.SetActiveAsync(admin.Id, false, Ct));
+        Assert.NotNull(await users.SetRoleAsync(admin.Id, UserRoles.Operator, Ct));
+
+        Assert.Null(await users.AddAsync("admin2", UserRoles.Admin, "parola4", Ct));
+        Assert.Null(await users.SetActiveAsync(admin.Id, false, Ct));
+        Assert.Null(await users.AuthenticateAsync("admin1", "parola1", Ct));
+        var admin2 = (await users.ListAsync(Ct)).Single(x => x.UserName == "admin2");
+        Assert.NotNull(await users.SetActiveAsync(admin2.Id, false, Ct));
+        Assert.NotNull(await users.SetRoleAsync(admin2.Id, UserRoles.Operator, Ct));
+
+        Assert.Null(await users.ChangePasswordAsync(admin2.Id, "yeniparola", Ct));
+        Assert.NotNull(await users.AuthenticateAsync("admin2", "yeniparola", Ct));
+        Assert.NotNull(await users.ChangePasswordAsync(admin2.Id, "ab", Ct));
+    }
+
+    [Theory]
+    [InlineData(UserRoles.Admin, true)]
+    [InlineData(null, true)]
+    [InlineData(UserRoles.Operator, false)]
+    public void Branding_and_users_pages_are_admin_only(string? role, bool allowed)
+    {
+        Assert.Equal(allowed, SettingsAccess.CanOpenBranding(role));
+        Assert.Equal(allowed, SettingsAccess.CanOpenUsers(role));
     }
 
     [Fact]

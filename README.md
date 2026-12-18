@@ -56,7 +56,7 @@ Siemens S7-1200/1500 için TIA Portal'da iki ayar gerekir:
 
 Bu ayarlar PLC'ye yeniden yükleme ister; DB ayarı değişince o DB'nin anlık değerleri başlangıç değerine dönebilir.
 
-Ayarlar bölümü şifreyle açılır ve **Ayarlar > Ayar şifresi** ekranından değiştirilir.
+Ayarlar bölümü kullanıcı adı ve şifreyle açılır. Kullanıcılar **Ayarlar > Kullanıcılar** ekranından yönetilir (yalnız Yönetici). Operatör, Marka ve Kullanıcılar sayfalarını görmez. Hiç kullanıcı tanımlı değilken ayarlar açıktır; eski ayar şifresi varsa ilk açılışta "yonetici" kullanıcısına dönüştürülür.
 
 ## Geliştirme ortamında çalıştırma
 

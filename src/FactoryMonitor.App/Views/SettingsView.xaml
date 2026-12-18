@@ -5,7 +5,7 @@
     <DataTemplate DataType="{x:Type vm:BrandingSettingsViewModel}"><v:BrandingSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:PlcSettingsViewModel}"><v:PlcSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><v:UpdateView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><v:ChangePasswordView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:UsersViewModel}"><v:UsersView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:MachineSettingsViewModel}"><v:MachineSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ScreenSettingsViewModel}"><v:ScreenSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:TagSettingsViewModel}"><v:TagSettingsView /></DataTemplate>
@@ -21,7 +21,7 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition /></Grid.ColumnDefinitions>
     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" Padding="0,12">
       <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+        <ItemsControl ItemsSource="{Binding VisibleSections}" Focusable="False">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Button Style="{StaticResource NavButton}" AutomationProperties.Name="{Binding Title}" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">

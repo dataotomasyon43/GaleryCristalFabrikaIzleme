@@ -69,7 +69,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<IReportPreviewer, ReportPreviewer>();
         builder.Services.AddSingleton<ReportsViewModel>();
         builder.Services.AddSingleton<SettingsLockViewModel>();
-        builder.Services.AddSingleton<ChangePasswordViewModel>();
+        builder.Services.AddSingleton<UsersViewModel>();
         builder.Services.AddSingleton<SettingsViewModel>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
