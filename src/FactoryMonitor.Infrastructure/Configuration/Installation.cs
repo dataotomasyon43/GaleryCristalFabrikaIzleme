@@ -10,7 +10,7 @@ public static class Installation
 {
     public const string ModeFile = "mode.txt";
     public const string Repository = "dataotomasyon43/GaleryCristalFabrikaIzleme";
-    public const string CollectorExe = "MYG.FactoryMonitor.Service.exe";
+    public const string CollectorExe = "GaleryCristalFabrikaIzleme.Service.exe";
 
     public static bool IsVelopack { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "..", "Update.exe"));
     public static string Root { get; } = IsVelopack ? AppContext.BaseDirectory : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));

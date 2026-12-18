@@ -80,8 +80,8 @@ jobs:
         shell: pwsh
         run: |
           git log -1 --pretty=format:"%B" | Out-File -Encoding utf8 release-notes.md
-          vpk pack --packId MYG.FactoryMonitor --packVersion $env:VERSION --packDir publish `
-            --mainExe MYG.FactoryMonitor.exe --packTitle "Galery Cristal Fabrika Izleme" --packAuthors "Data Otomasyon" `
+          vpk pack --packId GaleryCristalFabrikaIzleme --packVersion $env:VERSION --packDir publish `
+            --mainExe GaleryCristalFabrikaIzleme.exe --packTitle "Galery Cristal Fabrika Izleme" --packAuthors "Data Otomasyon" `
             --releaseNotes release-notes.md --icon src/FactoryMonitor.App/Assets/factory-monitor.ico
 
       - name: GitHub Release

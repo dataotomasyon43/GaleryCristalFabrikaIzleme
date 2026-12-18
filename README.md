@@ -1,4 +1,4 @@
-# MYG Factory Monitor
+# Galery Cristal Fabrika İzleme
 
 Fabrikadaki makinelerin çalışma durumunu, elektrik ve gaz tüketimini izleyen WPF uygulaması ve veri toplama servisi.
 
@@ -14,8 +14,8 @@ Veritabanı programın içindedir (SQLite), ayrıca bir şey kurulmaz. Releases 
 
 | Dosya | Ne zaman |
 |---|---|
-| `MYG.FactoryMonitor-win-Setup.exe` | Normal kurulum. Yönetici yetkisi istemez, kullanıcının klasörüne kurulur, masaüstü ve başlat menüsü kısayolu açar |
-| `MYG.FactoryMonitor-win-Portable.zip` | Kurulum tamamen engelliyse. Klasöre çıkarılıp `MYG.FactoryMonitor.exe` çalıştırılır |
+| `GaleryCristalFabrikaIzleme-win-Setup.exe` | Normal kurulum. Yönetici yetkisi istemez, kullanıcının klasörüne kurulur, masaüstü ve başlat menüsü kısayolu açar |
+| `GaleryCristalFabrikaIzleme-win-Portable.zip` | Kurulum tamamen engelliyse. Klasöre çıkarılıp `GaleryCristalFabrikaIzleme.exe` çalıştırılır |
 
 Veri toplayıcı program açılınca arka planda başlar ve program kapansa da çalışmaya devam eder.
 

@@ -5,5 +5,5 @@ public sealed record Branding(string ProgramName, string CompanyText, byte[]? Cu
 {
     public const int MaxLogoBytes = 2 * 1024 * 1024;
 
-    public static Branding Default { get; } = new("Factory Monitor", "Yazılım ve otomasyon", null, null);
+    public static Branding Default { get; } = new("Galery Cristal Fabrika İzleme", "Yazılım ve otomasyon", null, null);
 }

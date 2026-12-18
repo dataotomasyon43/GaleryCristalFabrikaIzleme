@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
     <Company>MYG TECH</Company>
-    <Product>MYG Factory Monitor</Product>
+    <Product>Galery Cristal Fabrika İzleme</Product>
     <!-- CI 0.5.<çalıştırma no> verir; yerel derleme 0.5.0 -->
     <Version>0.5.0</Version>
     <!-- WPF projeleri Windows dışındaki makinelerde (CI/Linux) de derlenebilsin -->

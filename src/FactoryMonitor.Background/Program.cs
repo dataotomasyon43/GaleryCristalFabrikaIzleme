@@ -15,7 +15,7 @@ if (single is null) return;
 try
 {
     var builder = Host.CreateApplicationBuilder(args);
-    builder.Services.AddWindowsService(o => o.ServiceName = "MYG Factory Monitor Collector");
+    builder.Services.AddWindowsService(o => o.ServiceName = "Galery Cristal Fabrika Izleme Toplayici");
     builder.Services.AddSerilog();
     builder.Services.AddFactoryMonitorInfrastructure();
     builder.Services.AddFactoryMonitorApplication();

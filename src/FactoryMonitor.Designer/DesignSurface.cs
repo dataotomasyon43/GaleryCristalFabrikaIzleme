@@ -9,7 +9,7 @@ namespace FactoryMonitor.Designer;
 /// <summary>Fare ve klavyeyle düzenlenen ekran. Bütün değişiklikler ScreenEditor üzerinden yapılır.</summary>
 public sealed class DesignSurface : ScreenView
 {
-    public const string DragFormat = "MYG.FactoryMonitor.Widget";
+    public const string DragFormat = "GaleryCristalFabrikaIzleme.Widget";
 
     private static readonly ResizeHandle[] Handles = [new(-1, -1), new(0, -1), new(1, -1), new(1, 0), new(1, 1), new(0, 1), new(-1, 1), new(-1, 0)];
 
