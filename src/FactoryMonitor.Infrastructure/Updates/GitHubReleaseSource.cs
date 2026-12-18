@@ -9,7 +9,7 @@ namespace FactoryMonitor.Infrastructure.Updates;
 public sealed class GitHubReleaseSource(HttpClient http, Uri latestReleaseUrl) : IReleaseSource
 {
     /// <summary>Repo yeniden adlandırılırsa GitHub eski adresi yönlendirir; kurulu programlar güncellenmeye devam eder.</summary>
-    public const string Repository = "nicewo/MyG.FactoryMonitor";
+    public const string Repository = "dataotomasyon43/GaleryCristalFabrikaIzleme";
     /// <summary>Yalnızca CI denemesi için. Makine düzeyinde ortam değişkenini ancak yönetici tanımlayabilir.</summary>
     public const string OverrideVariable = "FACTORYMONITOR_UPDATE_URL";
 
