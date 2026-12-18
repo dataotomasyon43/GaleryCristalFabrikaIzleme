@@ -13,7 +13,7 @@
 | 9 | Alarm, duruş, ton başına enerji, maliyet, vardiya, kullanıcılar (marka ayarı yalnızca yöneticiye açılacak) | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
 | 10 | Uzun süreli test, yedekleme, kurulum paketi | Kısmen: yedekleme tamam (T14 Result). Uzun süreli test ve kurulum paketi açık |
 
-Not: Faz 5-9'daki işler `tasks/done/` içinde ama Result bloğu yok; blokları "BLOCKED" olarak kalmış. Derleme ve testleri doğrulanmış sayılmaz.
+Not: Faz 5-9 görevlerinin dosyalarında "BLOCKED" yazıyor çünkü ajanlar build.ps1 çalıştıramadı. 18.12.2026 tarihinde build.ps1 elle çalıştırıldı, derleme ve tüm testler geçti.
 
 ## Kalanlar
 
