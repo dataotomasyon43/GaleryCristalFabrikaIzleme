@@ -144,20 +144,26 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
     }
 
     [RelayCommand]
-    private async Task ExportAsync()
+    private Task ExportAsync() => SaveAsync(false);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => SaveAsync(true);
+
+    private async Task SaveAsync(bool pdf)
     {
         if (Request(out var problem) is not { } request)
         {
             Message = problem;
             return;
         }
+        var kind = pdf ? "PDF" : "Excel";
         try
         {
             var branding = brand.Current;
             var report = await Task.Run(() => reports.BuildAsync(request, branding));
-            var path = saver.PickPath($"{report.Title} {FactoryCalendar.Istanbul.ToLocal(time.GetUtcNow().UtcDateTime):yyyy-MM-dd}.xlsx");
+            var path = saver.PickPath($"{report.Title} {FactoryCalendar.Istanbul.ToLocal(time.GetUtcNow().UtcDateTime):yyyy-MM-dd}{(pdf ? ".pdf" : ".xlsx")}", pdf);
             if (path is null) return;
-            await Task.Run(() => File.WriteAllBytes(path, ExcelExporter.Export(report)));
+            await Task.Run(() => File.WriteAllBytes(path, pdf ? PdfExporter.Export(report) : ExcelExporter.Export(report)));
             Message = $"Rapor kaydedildi: {path}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -167,8 +173,8 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Excel raporu oluşturulamadı");
-            Message = "Excel raporu oluşturulamadı.";
+            logger.LogWarning(ex, "{Kind} raporu oluşturulamadı", kind);
+            Message = $"{kind} raporu oluşturulamadı.";
         }
     }
 

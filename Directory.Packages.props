@@ -16,6 +16,9 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(Ms)" />
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.1" />
+    <!-- PDFsharp 6.2.1 gecisli olarak guvenlik acikli Pkcs 8.0.1 cekiyor (GHSA-2fmv-rv2c-59x7, GHSA-846f-f764-76mx); yamali surume sabitlenir -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(Ms)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Ms)" />

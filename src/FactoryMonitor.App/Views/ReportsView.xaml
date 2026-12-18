@@ -20,6 +20,7 @@
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top">
             <Button Content="Excel'e aktar" Style="{StaticResource PrimaryButton}" Command="{Binding ExportCommand}" AutomationProperties.Name="Excel'e aktar" />
+            <Button Content="PDF olarak kaydet" Command="{Binding ExportPdfCommand}" Margin="0,8,0,0" AutomationProperties.Name="PDF olarak kaydet" />
             <Button Content="Yazdır veya PDF" Command="{Binding PrintCommand}" Margin="0,8,0,0" AutomationProperties.Name="Yazdır veya PDF" />
           </StackPanel>
         </Grid>
