@@ -32,6 +32,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private readonly DashboardViewModel _home;
     private readonly SettingsViewModel _settings;
+    /// <summary>Ayarlar yan menüde değil, başlıktaki dişli simgesiyle açılır.</summary>
+    private readonly NavItem _settingsItem;
     private readonly EventHistoryViewModel _events;
     private readonly EnergyAnalysisViewModel _energy;
     private readonly ReportsViewModel _reports;
@@ -81,8 +83,8 @@ public sealed partial class MainViewModel : ObservableObject
             new("Raporlar", "FileText", () => _reports),
             new("Alarmlar", "BellRing", () => Alarms),
             new("Olay Geçmişi", "History", () => _events),
-            new("Ayarlar", "Settings", () => _settings),
         ];
+        _settingsItem = new("Ayarlar", "Settings", () => _settings);
         CurrentPage = _home;
         MainItems[0].IsSelected = true;
     }
@@ -100,9 +102,12 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenStorageSettingsAsync()
     {
-        await NavigateAsync(MainItems[^1]);
+        await NavigateAsync(_settingsItem);
         await _settings.OpenStorageAsync();
     }
+
+    [RelayCommand]
+    private Task OpenSettingsAsync() => NavigateAsync(_settingsItem);
 
     [RelayCommand]
     private Task OpenAlarmsAsync() => NavigateAsync(MainItems.First(i => i.Title == "Alarmlar"));

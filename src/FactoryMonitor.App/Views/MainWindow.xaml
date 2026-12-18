@@ -73,6 +73,11 @@
             <c:StatusIndicator Label="Veri toplama" Status="{Binding CollectorStatus}" Margin="0,0,20,0" />
             <c:StatusIndicator Label="Enerji PLC" Status="{Binding EnergyPlcStatus}" Margin="0,0,24,0" />
             <TextBlock Text="{Binding Clock}" FontFamily="{StaticResource NumericFont}" VerticalAlignment="Center" />
+            <Button Command="{Binding OpenSettingsCommand}" Margin="18,0,0,0" Cursor="Hand" ToolTip="Ayarlar" AutomationProperties.Name="Ayarlar" AutomationProperties.AutomationId="HeaderSettings">
+              <Button.Template><ControlTemplate TargetType="Button"><Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="7">
+                <icon:PackIconLucide Kind="Settings" Width="20" Height="20" Foreground="{StaticResource TextSecondaryBrush}" />
+              </Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource BorderBrush}" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template>
+            </Button>
           </StackPanel>
           <TextBlock Text="{Binding CurrentPage.Title}" Style="{StaticResource TitleText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>

@@ -17,7 +17,7 @@ Not: Faz 5-9 görevlerinin dosyalarında "BLOCKED" yazıyor çünkü ajanlar bui
 
 ## Kalanlar
 
-- Üretim tonajı ve ton başına enerji: PLC register adresi gerekli. Kaynağı yok, adres uydurulmaz (Faz 9)
+- Üretim tonajı: makine başına üretim sayacı tag'i Ayarlar'dan seçilir (T19), adres uydurulmaz (Faz 9)
 - Maliyet hesabı (Faz 9)
 - Kullanıcılar ve roller (Faz 9)
 - Ana sayfa düzen editörü (Faz 5 KPI düzeni)
