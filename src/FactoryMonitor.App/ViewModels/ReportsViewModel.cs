@@ -17,10 +17,11 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
 {
     private bool _loading;
     private int _version;
+    private string? _title;
 
     public IReadOnlyList<ReportDefinition> Definitions { get; } = ReportCatalog.All;
     public ObservableCollection<MachineChoice> Machines { get; } = [];
-    public ObservableCollection<ReportTemplate> Templates { get; } = [];
+    public ObservableCollection<ReportTemplateItem> Templates { get; } = [];
 
     [ObservableProperty] public partial ReportDefinition? SelectedReport { get; set; }
     [ObservableProperty] public partial bool IsCustom { get; set; }
@@ -30,7 +31,7 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
     [ObservableProperty] public partial string? Message { get; set; }
     [ObservableProperty] public partial string? Warning { get; set; }
     [ObservableProperty] public partial DataView? Preview { get; set; }
-    [ObservableProperty] public partial ReportTemplate? SelectedTemplate { get; set; }
+    [ObservableProperty] public partial ReportTemplateItem? SelectedTemplate { get; set; }
     [ObservableProperty] public partial string TemplateName { get; set; } = "";
     [ObservableProperty] public partial string? TemplateMessage { get; set; }
 
@@ -64,7 +65,13 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
     partial void OnSelectedReportChanged(ReportDefinition? value)
     {
         IsCustom = value?.IsCustom == true;
+        if (!_loading) _title = null;
         OnInputChanged();
+    }
+
+    partial void OnSelectedTemplateChanged(ReportTemplateItem? value)
+    {
+        if (value?.IsBuiltIn == true) _ = LoadTemplateAsync();
     }
 
     partial void OnFromDateChanged(DateTime value) => OnInputChanged();
@@ -82,7 +89,7 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
         else if (!Machines.Any(m => m.IsSelected)) problem = "En az bir makine seçin.";
         else if (SelectedReport.IsCustom && ToDate.Date < FromDate.Date) problem = "Bitiş tarihi başlangıçtan önce olamaz.";
         return problem is not null ? null
-            : new ReportRequest(SelectedReport!.Key, FromDate, ToDate, [.. Machines.Where(m => m.IsSelected).Select(m => new ReportMachine(m.Id, m.Name))]);
+            : new ReportRequest(SelectedReport!.Key, FromDate, ToDate, [.. Machines.Where(m => m.IsSelected).Select(m => new ReportMachine(m.Id, m.Name))], _title);
     }
 
     [RelayCommand]
@@ -184,7 +191,7 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
         {
             var list = await Task.Run(() => templates.GetAllAsync());
             Templates.Clear();
-            foreach (var t in list) Templates.Add(t);
+            foreach (var t in ReportTemplateItem.Build(list)) Templates.Add(t);
         }
         catch (Exception ex)
         {
@@ -197,6 +204,7 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
     {
         var name = TemplateName.Trim();
         if (name.Length == 0) { TemplateMessage = "Şablon adı yazın."; return; }
+        if (BuiltInReportTemplates.IsBuiltInName(name)) { TemplateMessage = "Bu ad hazır bir şablona ait. Başka bir ad yazın."; return; }
         if (Request(out var problem) is not { } request) { TemplateMessage = problem; return; }
         var definition = new ReportTemplateDefinition(request.Key, [.. request.Machines.Select(m => m.Id)],
             SelectedReport!.IsCustom ? FromDate.Date : null, SelectedReport.IsCustom ? ToDate.Date : null);
@@ -204,7 +212,8 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
         {
             await Task.Run(() => templates.SaveAsync(name, request.Key, definition.ToJson()));
             await LoadTemplatesAsync();
-            SelectedTemplate = Templates.FirstOrDefault(t => t.Name == name);
+            _title = name;
+            SelectedTemplate = Templates.FirstOrDefault(t => !t.IsBuiltIn && t.Name == name);
             TemplateMessage = "Şablon kaydedildi.";
         }
         catch (Exception ex)
@@ -218,28 +227,69 @@ public sealed partial class ReportsViewModel(ReportService reports, IConfigurati
     private async Task LoadTemplateAsync()
     {
         if (SelectedTemplate is not { } t) { TemplateMessage = "Önce bir şablon seçin."; return; }
-        if (ReportTemplateDefinition.TryParse(t.DefinitionJson) is not { } d || ReportCatalog.Find(d.Key) is not { } report)
+        ReportDefinition? report;
+        ReportTemplateDefinition? d = null;
+        if (t.Ready is { } ready) report = ready.Definition;
+        else
+        {
+            d = ReportTemplateDefinition.TryParse(t.Stored!.DefinitionJson);
+            report = d is null ? null : ReportCatalog.Find(d.Key);
+        }
+        if (report is null)
         {
             TemplateMessage = "Şablon okunamadı.";
             return;
         }
         _loading = true;
         SelectedReport = report;
-        if (d.FromDate is { } from && d.ToDate is { } to) (FromDate, ToDate) = (from, to);
-        foreach (var m in Machines) m.IsSelected = d.MachineIds.Contains(m.Id);
+        if (t.Ready is { } r)
+        {
+            // Dönem kuralı seçim anında hesaplanır; makineler varsayılan olarak hepsi.
+            if (r.ResolveLocalDates(FactoryCalendar.Istanbul, time.GetUtcNow().UtcDateTime) is { } dates) (FromDate, ToDate) = dates;
+            foreach (var m in Machines) m.IsSelected = true;
+        }
+        else if (d is not null)
+        {
+            if (d.FromDate is { } from && d.ToDate is { } to) (FromDate, ToDate) = (from, to);
+            foreach (var m in Machines) m.IsSelected = d.MachineIds.Contains(m.Id);
+        }
+        _title = t.Name;
         _loading = false;
-        TemplateName = t.Name;
+        TemplateName = t.IsBuiltIn ? "" : t.Name;
         TemplateMessage = Machines.Any(m => m.IsSelected) ? "Şablon yüklendi." : "Şablon yüklendi, ancak makineleri artık yok.";
         await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task CopyTemplateAsync()
+    {
+        if (SelectedTemplate is not { Ready: { } ready }) { TemplateMessage = "Kopyalamak için bir hazır şablon seçin."; return; }
+        var existing = Templates.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = $"{ready.Name} (kopya)";
+        for (var n = 2; existing.Contains(name); n++) name = $"{ready.Name} (kopya {n})";
+        var definition = new ReportTemplateDefinition(ready.Key, [.. Machines.Select(m => m.Id)], null, null);
+        try
+        {
+            await Task.Run(() => templates.SaveAsync(name, ready.Key, definition.ToJson()));
+            await LoadTemplatesAsync();
+            TemplateName = name;
+            TemplateMessage = $"Kopya oluşturuldu: {name}";
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Şablon kopyalanamadı");
+            TemplateMessage = "Şablon kopyalanamadı.";
+        }
     }
 
     [RelayCommand]
     private async Task DeleteTemplateAsync()
     {
         if (SelectedTemplate is not { } t) { TemplateMessage = "Önce bir şablon seçin."; return; }
+        if (!t.CanDelete) { TemplateMessage = "Hazır şablonlar silinemez. Düzenlemek için Kopyala'yı kullanın."; return; }
         try
         {
-            await Task.Run(() => templates.DeleteAsync(t.Id));
+            await Task.Run(() => templates.DeleteAsync(t.Stored!.Id));
             await LoadTemplatesAsync();
             TemplateMessage = "Şablon silindi.";
         }

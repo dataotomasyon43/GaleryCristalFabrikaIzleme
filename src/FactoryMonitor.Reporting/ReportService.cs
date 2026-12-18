@@ -10,7 +10,7 @@ public sealed record ReportMachine(int Id, string Name);
 
 /// <param name="FromDate">Yalnızca özel aralıkta: yerel başlangıç günü (dahil).</param>
 /// <param name="ToDate">Yalnızca özel aralıkta: yerel bitiş günü (dahil).</param>
-public sealed record ReportRequest(string Key, DateTime? FromDate, DateTime? ToDate, IReadOnlyList<ReportMachine> Machines);
+public sealed record ReportRequest(string Key, DateTime? FromDate, DateTime? ToDate, IReadOnlyList<ReportMachine> Machines, string? Title = null);
 
 public sealed class ReportService(ConsumptionService consumption, IHistoryStore history, IEnergyPriceStore priceStore, TimeProvider time)
 {
@@ -30,7 +30,7 @@ public sealed class ReportService(ConsumptionService consumption, IHistoryStore 
         var (columns, rows, total, warning) = def.Kind == ReportKind.RunTime
             ? await BuildRunTimeAsync(period, request.Machines, now, ct)
             : await BuildConsumptionAsync(def, period, request.Machines, ct);
-        return new ReportModel(def.Title, range, Calendar.ToLocal(now), branding.CompanyText, columns, rows, total, warning, branding.CompanyLogo);
+        return new ReportModel(string.IsNullOrWhiteSpace(request.Title) ? def.Title : request.Title.Trim(), range, Calendar.ToLocal(now), branding.CompanyText, columns, rows, total, warning, branding.CompanyLogo);
     }
 
     public static Period ResolvePeriod(ReportDefinition def, ReportRequest request, DateTime nowUtc)

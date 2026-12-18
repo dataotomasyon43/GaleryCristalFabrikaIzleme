@@ -36,8 +36,9 @@
         <StackPanel>
           <TextBlock Text="Şablonlar" Style="{StaticResource FieldLabel}" />
           <StackPanel Orientation="Horizontal">
-            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" DisplayMemberPath="Name" Width="220" AutomationProperties.Name="Kayıtlı şablonlar" />
+            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" DisplayMemberPath="DisplayName" Width="300" AutomationProperties.Name="Kayıtlı şablonlar" />
             <Button Content="Yükle" Command="{Binding LoadTemplateCommand}" Margin="8,0,0,0" />
+            <Button Content="Kopyala" Command="{Binding CopyTemplateCommand}" Margin="8,0,0,0" />
             <Button Content="Sil" Command="{Binding DeleteTemplateCommand}" Margin="8,0,0,0" />
             <TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="24,0,0,0" AutomationProperties.Name="Şablon adı" />
             <Button Content="Şablon olarak kaydet" Command="{Binding SaveTemplateCommand}" Margin="8,0,0,0" />
