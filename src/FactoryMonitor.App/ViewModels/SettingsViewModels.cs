@@ -28,7 +28,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     public SettingsViewModel(DataStorageViewModel storage, MachineSettingsViewModel machines, TagSettingsViewModel tags,
         ScreenSettingsViewModel screens, BrandingSettingsViewModel branding, PlcSettingsViewModel plc, UpdateViewModel update,
         UsersViewModel users, SettingsLockViewModel settingsLock, AlarmSettingsViewModel alarms,
-        BackupSettingsViewModel backup, GeneralSettingsViewModel general, LogViewerViewModel logs,
+        BackupSettingsViewModel backup, GeneralSettingsViewModel general, HomeLayoutSettingsViewModel homeLayout, LogViewerViewModel logs,
         ConfigurationService configuration, ILoggerFactory loggers) : base("Ayarlar")
     {
         SettingsSection Planned(string title, string icon, string phase, string text) =>
@@ -44,7 +44,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             new("Enerji kaynakları", "Zap", new MappingSettingsViewModel(configuration, gas: false, loggers.CreateLogger<MappingSettingsViewModel>())),
             new("Gaz sayaçları", "Flame", new MappingSettingsViewModel(configuration, gas: true, loggers.CreateLogger<MappingSettingsViewModel>())),
             new("Ekran tasarımcısı", "LayoutTemplate", screens),
-            Planned("Ana sayfa düzeni", "LayoutDashboard", "Faz 5", "KPI kartlarının seçimi ve sırası."),
+            new("Ana sayfa düzeni", "LayoutDashboard", homeLayout),
             Planned("Rapor şablonları", "FileText", "Faz 8", "Kaydedilmiş rapor tanımları."),
             new("Alarm tanımları", "BellRing", alarms),
             new("Kullanıcılar", "Users", users, adminOnly: true),

@@ -61,13 +61,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDashboardService dashboard, IDatabaseManager database, SettingsViewModel settings, CollectorLauncher collector,
         ScreenLoader screens, BrandViewModel brand, IBrandingStore brandingStore, UpdateViewModel update, EventHistoryViewModel events, EnergyAnalysisViewModel energy, ProductionAnalysisViewModel production,
-        ReportsViewModel reports, AlarmsViewModel alarms, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
+        ReportsViewModel reports, AlarmsViewModel alarms, ConsumptionService consumption, IHomeLayoutStore homeLayout, TimeProvider time, ILogger<DashboardViewModel> homeLogger, ILogger<MainViewModel> logger)
     {
         Alarms = alarms;
         (_events, _energy, _reports, _production) = (events, energy, reports, production);
         (_dashboard, _database, _settings, _logger) = (dashboard, database, settings, logger);
         (Brand, _brandingStore, Update) = (brand, brandingStore, update);
-        _home = new DashboardViewModel(OpenMachine, consumption, time, homeLogger);
+        _home = new DashboardViewModel(OpenMachine, consumption, homeLayout, time, homeLogger);
         _collector = collector;
         _screens = screens;
 

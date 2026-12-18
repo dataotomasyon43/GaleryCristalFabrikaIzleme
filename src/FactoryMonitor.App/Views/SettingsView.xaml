@@ -13,6 +13,7 @@
     <DataTemplate DataType="{x:Type vm:AlarmSettingsViewModel}"><v:AlarmSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:BackupSettingsViewModel}"><v:BackupSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:GeneralSettingsViewModel}"><v:GeneralSettingsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:HomeLayoutSettingsViewModel}"><v:HomeLayoutSettingsView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:LogViewerViewModel}"><v:LogViewerView /></DataTemplate>
   </UserControl.Resources>
   <Grid>

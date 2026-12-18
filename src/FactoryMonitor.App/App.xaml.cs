@@ -63,6 +63,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<AlarmsViewModel>();
         builder.Services.AddSingleton<AlarmSettingsViewModel>();
         builder.Services.AddSingleton<GeneralSettingsViewModel>();
+        builder.Services.AddSingleton<HomeLayoutSettingsViewModel>();
         builder.Services.AddSingleton<LogViewerViewModel>();
         builder.Services.AddSingleton<FactoryMonitor.Reporting.ReportService>();
         builder.Services.AddSingleton<IReportFileSaver, ReportFileSaver>();

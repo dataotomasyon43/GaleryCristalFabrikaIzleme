@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FactoryMonitor.Application.History;
 using FactoryMonitor.Core.Enums;
+using FactoryMonitor.Core.Interfaces;
 using FactoryMonitor.Core.Models;
 using FactoryMonitor.Core.Screens;
 using FactoryMonitor.Core.Time;
@@ -45,7 +46,26 @@ public sealed partial class MachineCardViewModel(MachineSnapshot initial, Action
     private void Open() => open(Snapshot.Machine.Id);
 }
 
-public sealed partial class DashboardViewModel(Action<int> openMachine, ConsumptionService consumption, TimeProvider time, ILogger<DashboardViewModel> logger) : PageViewModel("Ana Sayfa")
+/// <summary>Ana sayfadaki bir KPI kartı.</summary>
+public abstract class HomeCardViewModel(string id, string title) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Title { get; } = title;
+}
+
+public sealed partial class ReadingCardViewModel(string id, string title, string unit, int decimals) : HomeCardViewModel(id, title)
+{
+    public string Unit { get; } = unit;
+    public int Decimals { get; } = decimals;
+    [ObservableProperty] public partial Reading Reading { get; set; } = Reading.None;
+}
+
+public sealed partial class TextCardViewModel(string id, string title) : HomeCardViewModel(id, title)
+{
+    [ObservableProperty] public partial string Text { get; set; } = "–";
+}
+
+public sealed partial class DashboardViewModel(Action<int> openMachine, ConsumptionService consumption, IHomeLayoutStore layoutStore, TimeProvider time, ILogger<DashboardViewModel> logger) : PageViewModel("Ana Sayfa")
 {
     private static readonly TimeSpan ChartRefreshInterval = TimeSpan.FromMinutes(5);
     private static readonly FactoryCalendar Calendar = FactoryCalendar.Istanbul;
@@ -68,10 +88,78 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
     [ObservableProperty] public partial IReadOnlyList<ChartSeries>? TodayByMachineSeries { get; set; }
     [ObservableProperty] public partial IReadOnlyList<string>? TodayByMachineLabels { get; set; }
 
-    public override Task ActivateAsync() => _chartsLoading ? Task.CompletedTask : LoadChartsAsync();
+    /// <summary>Düzene göre oluşturulan KPI kartları; gizli kartlar yoktur.</summary>
+    public ObservableCollection<HomeCardViewModel> Cards { get; } = [];
+
+    private IReadOnlyList<string>? _cardIds;
+    private FactorySnapshot? _lastSnapshot;
+
+    public override async Task ActivateAsync()
+    {
+        await LoadLayoutAsync();
+        if (!_chartsLoading) await LoadChartsAsync();
+    }
+
+    private async Task LoadLayoutAsync()
+    {
+        try
+        {
+            var layout = await Task.Run(() => layoutStore.LoadAsync());
+            BuildCards([.. layout.VisibleIds]);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Ana sayfa düzeni okunamadı");
+            if (_cardIds is null) BuildCards([.. HomeLayout.Default.VisibleIds]);
+        }
+    }
+
+    private void BuildCards(IReadOnlyList<string> ids)
+    {
+        if (_cardIds is not null && _cardIds.SequenceEqual(ids)) return;
+        _cardIds = ids;
+        Cards.Clear();
+        foreach (var id in ids) Cards.Add(CreateCard(id));
+        if (_lastSnapshot is { } s) ApplyCards(s);
+    }
+
+    private static HomeCardViewModel CreateCard(string id)
+    {
+        var title = HomeLayout.TitleOf(id);
+        return id switch
+        {
+            HomeLayout.PowerId => new ReadingCardViewModel(id, title, "kW", 1),
+            HomeLayout.ElectricityTodayId or HomeLayout.ElectricityMonthId => new ReadingCardViewModel(id, title, "kWh", 0),
+            HomeLayout.GasTodayId or HomeLayout.GasMonthId => new ReadingCardViewModel(id, title, "m³", 0),
+            _ => new TextCardViewModel(id, title),
+        };
+    }
+
+    private void ApplyCards(FactorySnapshot s)
+    {
+        foreach (var card in Cards)
+        {
+            switch (card)
+            {
+                case TextCardViewModel t: t.Text = RunningText; break;
+                case ReadingCardViewModel r:
+                    r.Reading = r.Id switch
+                    {
+                        HomeLayout.PowerId => Power,
+                        HomeLayout.ElectricityTodayId => ElectricityToday,
+                        HomeLayout.GasTodayId => GasToday,
+                        HomeLayout.ElectricityMonthId => ElectricityMonth,
+                        HomeLayout.GasMonthId => GasMonth,
+                        _ => Reading.None,
+                    };
+                    break;
+            }
+        }
+    }
 
     public override void Update(FactorySnapshot s)
     {
+        _lastSnapshot = s;
         _machines = s.Machines.Select(m => (m.Machine.Id, m.Machine.Name)).ToList();
         // Grafik sorguları arka planda çalışır; 2 sn'lik yenileme bunları beklemez.
         if (!_chartsLoading && time.GetUtcNow() - _lastChartLoad >= ChartRefreshInterval) _ = LoadChartsAsync();
@@ -84,6 +172,9 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
 
         var known = s.Machines.Count(m => m.RunState != MachineRunState.Unknown);
         RunningText = known == 0 ? "–" : $"{s.Machines.Count(m => m.RunState == MachineRunState.Running)} / {s.Machines.Count}";
+
+        if (_cardIds is null) BuildCards([.. HomeLayout.Default.VisibleIds]);
+        ApplyCards(s);
 
         // Makine listesi değişmediyse kartlar yerinde güncellenir; titreme ve odak kaybı olmaz.
         if (Machines.Select(m => m.Snapshot.Machine).SequenceEqual(s.Machines.Select(m => m.Machine)))
