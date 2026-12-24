@@ -88,3 +88,4 @@ Entegrasyon testleri geçici bir SQLite dosyası oluşturup siler.
 - [Mimari](docs/MIMARI.md)
 - [Register haritası ve saha soruları](docs/REGISTER_HARITASI.md)
 - [Geliştirme planı](docs/CLAUDE_DEVELOPMENT_PLAN.md)
+- [Mobil takip: kararlar ve görüşme özeti](docs/MOBIL.md)

@@ -12,6 +12,7 @@
 | 8 | Excel, PDF, yazdırma, şablonlar | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
 | 9 | Alarm, duruş, ton başına enerji, maliyet, vardiya, kullanıcılar (marka ayarı yalnızca yöneticiye açılacak) | Tamam: derleme ve testler geçti (18.12.2026), ekranda görsel kontrol bekliyor |
 | 10 | Uzun süreli test, yedekleme, kurulum paketi | Kısmen: yedekleme (T14) ve Velopack kurulum/elle güncelleme tamam. Uzun süreli test açık |
+| 11 | Mobil takip: toplayıcıdan Firebase'e yayın, Ayarlar > Mobil, telefon uygulaması (PWA) | Planlandı: T22-T26 (`tasks/`), kararlar ve saha testi (T27) [MOBIL.md](MOBIL.md) |
 
 Not: Faz 5-9 görevlerinin dosyalarında "BLOCKED" yazıyor çünkü ajanlar build.ps1 çalıştıramadı. 18.12.2026 tarihinde build.ps1 elle çalıştırıldı, derleme ve tüm testler geçti.
 
@@ -21,6 +22,7 @@ T17 PDF dışa aktarım, T18 maliyet, T19 üretim analizi (üretim sayacı tag'i
 
 - Gerçek PLC ile saha testi (Faz 2)
 - Uzun süreli test (Faz 10)
+- Mobil takip (Faz 11): sırayla T22, T23, T24, T25, T26; ardından elle T27 saha testi. Önce [MOBIL.md](MOBIL.md) okunur
 
 ## Faz 2 saha testi
 
