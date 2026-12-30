@@ -20,6 +20,7 @@ Not: Faz 5-9 görevlerinin dosyalarında "BLOCKED" yazıyor çünkü ajanlar bui
 
 T17 PDF dışa aktarım, T18 maliyet, T19 üretim analizi (üretim sayacı tag'i Ayarlar'dan seçilir, adres uydurulmaz), T20 kullanıcılar ve roller, T21 ana sayfa KPI düzeni bitti; 18.12.2026 build.ps1 ile derleme ve tüm testler geçti. Ekranda görsel kontrol bekliyor.
 
+- T28 hazır rapor şablonları ve T29 ana sayfa tasarımcısı bitti; 30.12.2026 derleme ve testler geçti, ekranda görsel kontrol bekliyor
 - Gerçek PLC ile saha testi (Faz 2)
 - Uzun süreli test (Faz 10)
 - Mobil takip (Faz 11): sırayla T22, T23, T24, T25, T26; ardından elle T27 saha testi. Önce [MOBIL.md](MOBIL.md) okunur

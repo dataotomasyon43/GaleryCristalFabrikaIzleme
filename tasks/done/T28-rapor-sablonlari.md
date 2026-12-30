@@ -37,3 +37,5 @@ Remaining:
   - **Üretim ve ton başına enerji raporu:** ReportService'te üretim/ton verisi yok.
   - **Alarm ve duruş özeti:** Alarm verisi yok. Yerine mevcut duruş verisiyle "Çalışma ve duruş özeti" eklendi.
 - **Doğrulanmadı:** Çalıştırılan test yok. Hazır şablon seçimi sırasında önizlemenin tek seferde yenilenmesi arayüzde denenmedi.
+
+Numara notu: bu görev yerelde T22 olarak yapıldı (commit 391ce08). T22-T27 mobil takibe ayrıldığı için T28 oldu.

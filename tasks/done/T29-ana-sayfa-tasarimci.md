@@ -19,3 +19,7 @@ User request: home page layout must be edited in the screen designer (DesignerWi
 ## Build
 Do NOT run build.ps1, dotnet build or dotnet test yourself (the sandbox refuses it). The runner builds and tests right after you. Read the code carefully instead, keep changes compiling, and finish with STATUS: SUCCESS when the code is written.
 Rules: no invented PLC register addresses; PLCs are read-only; simulated data stays separate from real data; definitions are managed from Settings, never hard-coded; UI text in Turkish.
+
+## Sonuç
+STATUS: SUCCESS. 30.12.2026 build.ps1 ile derleme ve bütün testler geçti; ekranda görsel kontrol yapılmadı.
+Numara notu: bu görev yerelde T23 olarak yapıldı (commit fdd03f1). T22-T27 mobil takibe ayrıldığı için T29 oldu.
