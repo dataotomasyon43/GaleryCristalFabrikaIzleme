@@ -20,9 +20,22 @@ public sealed class ScreenLoader(ScreenService service)
     public async Task<ScreenData> ReadAsync(int machineId, IReadOnlyList<ScreenItem> items, MachineSnapshot? machine)
     {
         var (readings, tags) = await Task.Run(async () => (await service.ReadAsync(items), await service.GetTagsAsync(machineId)));
+        await LoadImagesAsync(items);
+        return new ScreenData(readings, tags.DistinctBy(t => t.Id).ToDictionary(t => t.Id), machine, service.Trends, _images);
+    }
+
+    /// <summary>Ana sayfa: tag'ler fabrika toplamı ölçümleridir, kartlar ve makineler <paramref name="home"/> içinden çizilir.</summary>
+    public async Task<ScreenData> ReadHomeAsync(IReadOnlyList<ScreenItem> items, HomeData home)
+    {
+        var (readings, tags) = await Task.Run(async () => (await service.ReadAsync(items), await service.GetHomeTagsAsync()));
+        await LoadImagesAsync(items);
+        return new ScreenData(readings, tags.DistinctBy(t => t.Id).ToDictionary(t => t.Id), null, service.Trends, _images, home);
+    }
+
+    private async Task LoadImagesAsync(IReadOnlyList<ScreenItem> items)
+    {
         foreach (var id in items.Select(i => i.Integer(WidgetKeys.Image)).OfType<int>().Where(id => !_images.ContainsKey(id)).Distinct().ToList())
             if (LogoImage.TryLoad(await Task.Run(() => service.Store.GetImageAsync(id)), MaxImagePixels) is { } image) _images[id] = image;
-        return new ScreenData(readings, tags.DistinctBy(t => t.Id).ToDictionary(t => t.Id), machine, service.Trends, _images);
     }
 
     /// <summary>Resmi ekran için yeterli boyuta küçültüp saklar. Okunamayan dosyada null döner.</summary>

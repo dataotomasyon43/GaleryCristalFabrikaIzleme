@@ -65,14 +65,27 @@ public sealed partial class TextCardViewModel(string id, string title) : HomeCar
     [ObservableProperty] public partial string Text { get; set; } = "–";
 }
 
-public sealed partial class DashboardViewModel(Action<int> openMachine, ConsumptionService consumption, IHomeLayoutStore layoutStore, TimeProvider time, ILogger<DashboardViewModel> logger) : PageViewModel("Ana Sayfa")
+/// <summary>
+/// Ana sayfa. Tasarımcıda yayınlanmış ana sayfa varsa o çizilir; yoksa kartlar, makineler ve grafiklerden oluşan standart sayfa gösterilir.
+/// </summary>
+public sealed partial class DashboardViewModel(Action<int> openMachine, ConsumptionService consumption, IHomeLayoutStore layoutStore, IHomeScreenStore screenStore,
+    ScreenLoader screens, TimeProvider time, ILogger<DashboardViewModel> logger) : PageViewModel("Ana Sayfa")
 {
-    private static readonly TimeSpan ChartRefreshInterval = TimeSpan.FromMinutes(5);
-    private static readonly FactoryCalendar Calendar = FactoryCalendar.Istanbul;
-
-    private IReadOnlyList<(int Id, string Name)> _machines = [];
+    private IReadOnlyList<MachineInfo> _machines = [];
     private DateTimeOffset _lastChartLoad = DateTimeOffset.MinValue;
-    private bool _chartsLoading;
+    private bool _chartsLoading, _screenLoading, _activated;
+    private IReadOnlyDictionary<string, HomeChartData> _charts = new Dictionary<string, HomeChartData>();
+
+    /// <summary>Yayınlanmış ana sayfa tasarımı; yoksa null ve standart sayfa gösterilir.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasScreen))]
+    public partial IReadOnlyList<ScreenItem>? Screen { get; set; }
+
+    [ObservableProperty] public partial ScreenData ScreenData { get; set; } = ScreenData.Empty;
+
+    public bool HasScreen => Screen is not null;
+
+    public void OpenMachine(int id) => openMachine(id);
 
     public ObservableCollection<MachineCardViewModel> Machines { get; } = [];
 
@@ -97,7 +110,43 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
     public override async Task ActivateAsync()
     {
         await LoadLayoutAsync();
+        await LoadScreenAsync();
         if (!_chartsLoading) await LoadChartsAsync();
+    }
+
+    /// <summary>Tasarımcıda yayınlanan ana sayfayı okur. Okunamazsa eldeki görünüm korunur.</summary>
+    private async Task LoadScreenAsync()
+    {
+        try
+        {
+            Screen = await Task.Run(() => screenStore.LoadPublishedAsync());
+            if (_lastSnapshot is { } s) await RefreshScreenAsync(s);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Ana sayfa tasarımı okunamadı");
+        }
+    }
+
+    private async Task RefreshScreenAsync(FactorySnapshot s)
+    {
+        if (Screen is not { } items || _screenLoading) return;
+        _screenLoading = true;
+        var home = HomeCharts.CreateData(s, _charts);
+        try
+        {
+            ScreenData = await screens.ReadHomeAsync(items, home);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Tag değerleri okunamasa da kartlar ve makineler eldeki anlık görüntüyle gösterilir; eski değer güncel gibi görünmez.
+            logger.LogDebug(ex, "Ana sayfa tag değerleri okunamadı");
+            ScreenData = ScreenData.AsStale() with { Home = home };
+        }
+        finally
+        {
+            _screenLoading = false;
+        }
     }
 
     private async Task LoadLayoutAsync()
@@ -160,9 +209,16 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
     public override void Update(FactorySnapshot s)
     {
         _lastSnapshot = s;
-        _machines = s.Machines.Select(m => (m.Machine.Id, m.Machine.Name)).ToList();
+        _machines = [.. s.Machines.Select(m => m.Machine)];
+        // Uygulama ana sayfayla açılır ve sayfaya gezinilmez; düzen ve tasarım ilk veride okunur.
+        if (!_activated)
+        {
+            _activated = true;
+            _ = ActivateAsync();
+        }
         // Grafik sorguları arka planda çalışır; 2 sn'lik yenileme bunları beklemez.
-        if (!_chartsLoading && time.GetUtcNow() - _lastChartLoad >= ChartRefreshInterval) _ = LoadChartsAsync();
+        if (!_chartsLoading && time.GetUtcNow() - _lastChartLoad >= HomeCharts.RefreshInterval) _ = LoadChartsAsync();
+        if (Screen is not null) _ = RefreshScreenAsync(s);
 
         Power = s.EnergyTotals.GetValueOrDefault(EnergyMetric.ActivePower, Reading.None);
         ElectricityToday = s.EnergyTotals.GetValueOrDefault(EnergyMetric.Today, Reading.None);
@@ -194,22 +250,17 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
         _lastChartLoad = time.GetUtcNow();
         try
         {
-            var ids = machines.Select(m => m.Id).ToList();
-            var now = time.GetUtcNow().UtcDateTime;
-            var hour = Calendar.Hour(now);
-            var day = Calendar.Day(now);
-            var hourQuery = new ConsumptionQuery(hour.StartUtc.AddHours(-23), hour.EndUtc, ConsumptionStep.Hour, AggregateMetric.ElectricityKwh, ids);
-            var dayQuery = new ConsumptionQuery(day.StartUtc, day.EndUtc, ConsumptionStep.Day, AggregateMetric.ElectricityKwh, ids);
-            var hourRows = await Task.Run(() => consumption.GetAsync(hourQuery));
-            var dayRows = await Task.Run(() => consumption.GetAsync(dayQuery));
-
-            var buckets = hourRows.Select(r => r.StartUtc).Distinct().Order().ToList();
-            Last24hLabels = buckets.Select(b => Calendar.ToLocal(b).ToString("HH:00")).ToList();
-            Last24hSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush", buckets.Select(b => SumCovered(hourRows, b)).ToList())];
-
-            TodayByMachineLabels = machines.Select(m => m.Name).ToList();
-            TodayByMachineSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush",
-                machines.Select(m => ValueOrNull(dayRows.FirstOrDefault(r => r.MachineId == m.Id))).ToList())];
+            _charts = await HomeCharts.LoadAsync(consumption, machines, time.GetUtcNow().UtcDateTime);
+            if (_charts.GetValueOrDefault(HomeScreen.Last24hChart) is { } last24h)
+            {
+                Last24hLabels = last24h.Labels;
+                Last24hSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush", last24h.Values)];
+            }
+            if (_charts.GetValueOrDefault(HomeScreen.TodayByMachineChart) is { } today)
+            {
+                TodayByMachineLabels = today.Labels;
+                TodayByMachineSeries = [new ChartSeries("Elektrik", "ChartElectricityBrush", today.Values)];
+            }
         }
         catch (Exception ex)
         {
@@ -220,15 +271,6 @@ public sealed partial class DashboardViewModel(Action<int> openMachine, Consumpt
             _chartsLoading = false;
         }
     }
-
-    /// <summary>Verisi olan makinelerin toplamı; hiçbirinde veri yoksa boşluk.</summary>
-    private static double? SumCovered(IReadOnlyList<ConsumptionRow> rows, DateTime bucket)
-    {
-        var covered = rows.Where(r => r.StartUtc == bucket && r.Coverage > 0).ToList();
-        return covered.Count == 0 ? null : covered.Sum(r => r.Value);
-    }
-
-    private static double? ValueOrNull(ConsumptionRow? row) => row is { Coverage: > 0 } ? row.Value : null;
 }
 
 public sealed record PeriodRow(string Label, Reading Electricity, Reading Gas);

@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FactoryMonitor.App.Services;
+using FactoryMonitor.Application.History;
 using FactoryMonitor.Application.Screens;
 using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Entities;
@@ -46,11 +47,15 @@ public sealed partial class PropertyRow : ObservableObject
     [ObservableProperty] public partial string? Value { get; set; }
     [ObservableProperty] public partial bool IsInvalid { get; set; }
 
-    public PropertyRow(PropertyDefinition definition, IReadOnlyList<ScreenTag> tags, Action<string?> set)
+    public PropertyRow(PropertyDefinition definition, IReadOnlyList<ScreenTag> tags, Action<string?> set, IReadOnlyList<PropertyChoice>? machines = null)
     {
         (Definition, _set) = (definition, set);
-        Choices = definition.Kind == PropertyKind.Tag
-            ? [new("", "(seçilmedi)"), .. tags.Select(t => new PropertyChoice(t.Id.ToString(CultureInfo.InvariantCulture), $"{t.Group}: {t.Label}"))] : definition.Choices;
+        Choices = definition.Kind switch
+        {
+            PropertyKind.Tag => [new("", "(seçilmedi)"), .. tags.Select(t => new PropertyChoice(t.Id.ToString(CultureInfo.InvariantCulture), $"{t.Group}: {t.Label}"))],
+            PropertyKind.Machine => [new("", "(seçilmedi)"), .. machines ?? []],
+            _ => definition.Choices,
+        };
         if (definition.Kind == PropertyKind.TagList) Tags = [.. tags.Select(t => new CheckedTag(t, false, OnTagsChanged))];
     }
 
@@ -90,21 +95,31 @@ public sealed partial class PropertyRow : ObservableObject
 
 public sealed record PropertySection(string Name, IReadOnlyList<PropertyRow> Rows);
 
+/// <summary>Ana sayfa tasarlanırken kullanılan kayıtlar ve grafik verisi.</summary>
+/// <param name="Layout">Eski kart düzeni (T21); yalnız varsayılan ana sayfa üretilirken okunur.</param>
+public sealed record HomeDesignTarget(IHomeScreenStore Store, IHomeLayoutStore Layout, ConsumptionService Consumption, TimeProvider Time);
+
+/// <summary>Bir makinenin ekranını veya ana sayfayı tasarlar. <c>machine</c> null ise hedef ana sayfadır.</summary>
 public sealed partial class DesignerViewModel : EditorViewModel
 {
     private const string TagKey = "#tag", X = "#x", Y = "#y", W = "#w", H = "#h";
 
-    private readonly Machine _machine;
+    private readonly Machine? _machine;
+    private readonly HomeDesignTarget? _home;
     private readonly ScreenLoader _screens;
     private readonly IConfigurationStore _configuration;
     private readonly IDashboardService _dashboard;
     private readonly IImagePicker _images;
     private IReadOnlyList<ScreenTag> _tags = [];
+    private IReadOnlyList<PropertyChoice> _machineChoices = [];
+    private IReadOnlyDictionary<string, HomeChartData> _charts = new Dictionary<string, HomeChartData>();
+    private DateTimeOffset _chartsLoadedAt = DateTimeOffset.MinValue;
     private string _sectionKey = "";
 
     public ScreenEditor Editor { get; } = new();
-    public string MachineName => _machine.Name;
-    public IReadOnlyList<WidgetCategory> Library { get; } = [.. WidgetCatalog.Definitions.GroupBy(d => d.Category).Select(g => new WidgetCategory(g.Key, [.. g]))];
+    public bool IsHome => _home is not null;
+    public string MachineName => _machine?.Name ?? "Ana sayfa";
+    public IReadOnlyList<WidgetCategory> Library { get; }
     public IReadOnlyList<ToolAction> Tools { get; }
 
     [ObservableProperty] public partial ScreenData Data { get; set; } = ScreenData.Empty;
@@ -119,10 +134,16 @@ public sealed partial class DesignerViewModel : EditorViewModel
     [ObservableProperty] public partial IReadOnlyList<Option<ScreenVersion>> Others { get; set; } = [];
     [ObservableProperty] public partial Option<ScreenVersion>? Other { get; set; }
 
-    public DesignerViewModel(Machine machine, ScreenLoader screens, IConfigurationStore configuration, IDashboardService dashboard, IImagePicker images, ILogger logger)
+    public DesignerViewModel(Machine? machine, ScreenLoader screens, IConfigurationStore configuration, IDashboardService dashboard, IImagePicker images, ILogger logger,
+        HomeDesignTarget? home = null)
         : base("Ekran tasarımcısı", logger)
     {
-        (_machine, _screens, _configuration, _dashboard, _images) = (machine, screens, configuration, dashboard, images);
+        if ((machine is null) == (home is null)) throw new ArgumentException("Makine veya ana sayfa hedeflerinden biri verilmelidir.");
+        (_machine, _home, _screens, _configuration, _dashboard, _images) = (machine, home, screens, configuration, dashboard, images);
+        Func<WidgetDefinition, bool> usable = home is null ? WidgetCatalog.IsForMachine : WidgetCatalog.IsForHome;
+        // Ana sayfada kendi göstergeleri listenin başında durur.
+        Library = [.. WidgetCatalog.Definitions.Where(usable).GroupBy(d => d.Category)
+            .OrderBy(g => home is not null && g.Key == WidgetCatalog.HomeCategory ? 0 : 1).Select(g => new WidgetCategory(g.Key, [.. g]))];
         bool Any() => Editor.Selection.Count > 0;
         bool Two() => Editor.Selection.Count > 1;
         bool Three() => Editor.Selection.Count > 2;
@@ -155,22 +176,47 @@ public sealed partial class DesignerViewModel : EditorViewModel
 
     public async Task LoadAsync()
     {
-        _tags = await Task.Run(() => _screens.Service.GetTagsAsync(_machine.Id));
+        if (_home is { } home)
+        {
+            await LoadHomeAsync(home);
+            return;
+        }
+        if (_machine is not { } machine) return;
+        _tags = await Task.Run(() => _screens.Service.GetTagsAsync(machine.Id));
         var versions = await ReloadVersionsAsync();
         // Varsa taslaktan, yoksa yayındaki ekrandan devam edilir.
-        var current = versions.Where(v => v.MachineId == _machine.Id).OrderBy(v => v.Status).FirstOrDefault(v => v.Status != LayoutStatus.Archived);
+        var current = versions.Where(v => v.MachineId == machine.Id).OrderBy(v => v.Status).FirstOrDefault(v => v.Status != LayoutStatus.Archived);
         Editor.Load(current is null ? [] : await Task.Run(() => _screens.Service.Store.LoadAsync(current.LayoutId)));
         if (current is null) Show("Boş ekran. Soldan gösterge sürükleyin veya sağdan hazır ekran oluşturun.");
         await RefreshDataAsync();
     }
 
+    /// <summary>Taslak varsa ondan, yoksa yayındaki ana sayfadan, o da yoksa şu anki ana sayfanın karşılığından başlanır.</summary>
+    private async Task LoadHomeAsync(HomeDesignTarget home)
+    {
+        var (tags, machines, draft, published) = await Task.Run(async () =>
+            (await _screens.Service.GetHomeTagsAsync(), await _configuration.GetMachinesAsync(), await home.Store.LoadDraftAsync(), await home.Store.LoadPublishedAsync()));
+        _tags = tags;
+        _machineChoices = [.. machines.Where(m => m.IsActive).Select(m => new PropertyChoice(m.Id.ToString(CultureInfo.InvariantCulture), m.Name))];
+        var items = draft ?? published;
+        Editor.Load(items ?? await DefaultHomeAsync(home));
+        Show(draft is not null ? "Kaydedilmiş taslak yüklendi. Ana sayfa yayınlayana kadar değişmez."
+            : items is null ? "Ana sayfanın şu anki düzeni yüklendi. Göstergeleri taşıyıp boyutlandırın, sonra Yayınla'ya basın." : null);
+        await RefreshDataAsync();
+    }
+
+    /// <summary>Ayarlardaki eski kart düzenine (gizli kartlar, sıra) göre üretilen varsayılan ana sayfa.</summary>
+    private static async Task<IReadOnlyList<ScreenItem>> DefaultHomeAsync(HomeDesignTarget home) =>
+        HomeScreen.CreateDefault(await Task.Run(() => home.Layout.LoadAsync()));
+
     private async Task<IReadOnlyList<ScreenVersion>> ReloadVersionsAsync()
     {
+        if (_machine is not { } machine) return [];
         var (versions, machines) = await Task.Run(async () => (await _screens.Service.Store.GetVersionsAsync(), await _configuration.GetMachinesAsync()));
-        Versions = [.. versions.Where(v => v.MachineId == _machine.Id && v.Status != LayoutStatus.Draft).Select(v =>
+        Versions = [.. versions.Where(v => v.MachineId == machine.Id && v.Status != LayoutStatus.Draft).Select(v =>
             new Option<ScreenVersion>($"Sürüm {v.Version}, {FactoryCalendar.Istanbul.ToLocal(v.PublishedAtUtc ?? v.CreatedAtUtc):d MMM HH:mm}{(v.Status == LayoutStatus.Published ? " (yayında)" : "")}", v))];
         Version = Versions.FirstOrDefault();
-        Others = [.. machines.Where(m => m.Id != _machine.Id).Select(m => (m, v: versions.Where(v => v.MachineId == m.Id).OrderBy(v => v.Status == LayoutStatus.Published ? 0 : 1).FirstOrDefault()))
+        Others = [.. machines.Where(m => m.Id != machine.Id).Select(m => (m, v: versions.Where(v => v.MachineId == m.Id).OrderBy(v => v.Status == LayoutStatus.Published ? 0 : 1).FirstOrDefault()))
             .Where(x => x.v is not null).Select(x => new Option<ScreenVersion>(x.m.Name, x.v!))];
         Other = Others.FirstOrDefault();
         return versions;
@@ -181,8 +227,21 @@ public sealed partial class DesignerViewModel : EditorViewModel
     {
         try
         {
-            var machine = (await Task.Run(() => _dashboard.GetSnapshotAsync())).Machines.FirstOrDefault(m => m.Machine.Id == _machine.Id);
-            Data = await _screens.ReadAsync(_machine.Id, Editor.Items, machine);
+            var snapshot = await Task.Run(() => _dashboard.GetSnapshotAsync());
+            if (_home is { } home)
+            {
+                var now = home.Time.GetUtcNow();
+                if (now - _chartsLoadedAt >= HomeCharts.RefreshInterval)
+                {
+                    _chartsLoadedAt = now;
+                    _charts = await HomeCharts.LoadAsync(home.Consumption, [.. snapshot.Machines.Select(m => m.Machine)], now.UtcDateTime);
+                }
+                Data = await _screens.ReadHomeAsync(Editor.Items, HomeCharts.CreateData(snapshot, _charts));
+                return;
+            }
+            if (_machine is not { } target) return;
+            var machine = snapshot.Machines.FirstOrDefault(m => m.Machine.Id == target.Id);
+            Data = await _screens.ReadAsync(target.Id, Editor.Items, machine);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Data = Data.AsStale(); }
     }
@@ -220,7 +279,7 @@ public sealed partial class DesignerViewModel : EditorViewModel
         }
         foreach (var row in Sections.SelectMany(s => s.Rows)) row.Load(Read(selected, row.Definition.Key));
 
-        PropertyRow Row(PropertyDefinition d, Action<string?> set) => new(d, _tags, set);
+        PropertyRow Row(PropertyDefinition d, Action<string?> set) => new(d, _tags, set, _machineChoices);
         static double? Number(string? v) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : null;
         static int Order(string group) => group switch { "Veri" => 0, "Genel" => 1, "Sınırlar" => 2, "Görünüm" => 3, "Görünürlük" => 4, _ => 5 };
     }
@@ -258,10 +317,19 @@ public sealed partial class DesignerViewModel : EditorViewModel
     });
 
     [RelayCommand]
+    private Task ResetHomeAsync() => GuardAsync(async () =>
+    {
+        if (_home is not { } home) return;
+        Editor.Replace(await DefaultHomeAsync(home));
+        await RefreshDataAsync();
+        Show("Varsayılan ana sayfa yüklendi. Beğenmezseniz geri alabilirsiniz; uygulamak için Yayınla'ya basın.");
+    });
+
+    [RelayCommand]
     private Task CopyOtherAsync() => GuardAsync(async () =>
     {
-        if (Other is not { } o) return;
-        var (items, missing) = await Task.Run(() => _screens.Service.CopyFromAsync(o.Value.LayoutId, o.Value.MachineId, _machine.Id));
+        if (Other is not { } o || _machine is not { } target) return;
+        var (items, missing) = await Task.Run(() => _screens.Service.CopyFromAsync(o.Value.LayoutId, o.Value.MachineId, target.Id));
         Editor.Replace(items);
         await RefreshDataAsync();
         Show(missing == 0 ? $"{o.Label} ekranı kopyalandı, bağlantılar bu makineye çevrildi."
@@ -281,9 +349,10 @@ public sealed partial class DesignerViewModel : EditorViewModel
     private Task SaveAsync() => GuardAsync(async () =>
     {
         var items = Editor.Items;
-        await Task.Run(() => _screens.Service.Store.SaveDraftAsync(_machine.Id, items));
+        if (_home is { } home) await Task.Run(() => home.Store.SaveDraftAsync(items));
+        else if (_machine is { } machine) await Task.Run(() => _screens.Service.Store.SaveDraftAsync(machine.Id, items));
         if (ReferenceEquals(items, Editor.Items)) Editor.MarkSaved();
-        Show("Taslak kaydedildi. Makine ekranı yayınlayana kadar değişmez.");
+        Show(IsHome ? "Taslak kaydedildi. Ana sayfa yayınlayana kadar değişmez." : "Taslak kaydedildi. Makine ekranı yayınlayana kadar değişmez.");
     });
 
     [RelayCommand]
@@ -291,10 +360,18 @@ public sealed partial class DesignerViewModel : EditorViewModel
     {
         var items = Editor.Items;
         if (items.IsEmpty) { Show("Boş ekran yayınlanamaz.", true); return; }
-        await Task.Run(() => _screens.Service.Store.PublishAsync(_machine.Id, items));
+        if (_home is { } home)
+        {
+            await Task.Run(() => home.Store.PublishAsync(items));
+            if (ReferenceEquals(items, Editor.Items)) Editor.MarkSaved();
+            Show("Yayınlandı. Ana sayfaya dönünce yeni düzen gösterilir.");
+            return;
+        }
+        if (_machine is not { } machine) return;
+        await Task.Run(() => _screens.Service.Store.PublishAsync(machine.Id, items));
         if (ReferenceEquals(items, Editor.Items)) Editor.MarkSaved();
         await ReloadVersionsAsync();
-        Show($"Yayınlandı. {_machine.Name} ekranı birkaç saniye içinde yenilenir.");
+        Show($"Yayınlandı. {machine.Name} ekranı birkaç saniye içinde yenilenir.");
     });
 
     /// <summary>Kaydetme başarısızsa false döner ve pencere açık kalır.</summary>

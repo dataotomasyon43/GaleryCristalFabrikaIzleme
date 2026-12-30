@@ -1,67 +1,52 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FactoryMonitor.App.Services;
+using FactoryMonitor.Application.History;
+using FactoryMonitor.Application.Services;
 using FactoryMonitor.Core.Interfaces;
-using FactoryMonitor.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace FactoryMonitor.App.ViewModels;
 
-public sealed partial class HomeCardRow(string id, string title, bool visible) : ObservableObject
-{
-    public string Id { get; } = id;
-    public string Title { get; } = title;
-    [ObservableProperty] public partial bool IsVisible { get; set; } = visible;
-}
-
-public sealed partial class HomeLayoutSettingsViewModel(IHomeLayoutStore store, ILogger<HomeLayoutSettingsViewModel> logger)
+/// <summary>
+/// Ayarlardaki "Ana sayfa düzeni": ana sayfa ekran tasarımcısında düzenlenir. Eski kart listesi (T21) yalnız
+/// varsayılan ana sayfa üretilirken okunur; gizli kartlar gizli, sıra aynı kalır.
+/// </summary>
+public sealed partial class HomeLayoutSettingsViewModel(
+    IHomeScreenStore screenStore, IHomeLayoutStore layoutStore, ScreenLoader screens, IConfigurationStore configuration, IDashboardService dashboard,
+    IImagePicker images, ConsumptionService consumption, TimeProvider time, ILogger<HomeLayoutSettingsViewModel> logger)
     : EditorViewModel("Ana sayfa düzeni", logger)
 {
-    public ObservableCollection<HomeCardRow> Rows { get; } = [];
+    [ObservableProperty] public partial string Status { get; set; } = "";
+
+    /// <summary>Tasarım penceresini açar; pencere kapanınca döner.</summary>
+    public event Action<DesignerViewModel>? DesignerRequested;
 
     public override Task ActivateAsync() => GuardAsync(async () =>
     {
-        Fill(await Task.Run(() => store.LoadAsync()));
+        await ReloadAsync();
         Show(null);
     });
 
-    private void Fill(HomeLayout layout)
+    private async Task ReloadAsync()
     {
-        Rows.Clear();
-        foreach (var c in layout.Cards) Rows.Add(new HomeCardRow(c.Id, HomeLayout.TitleOf(c.Id), c.Visible));
+        var (published, draft) = await Task.Run(async () => (await screenStore.LoadPublishedAsync(), await screenStore.LoadDraftAsync()));
+        Status = (published, draft) switch
+        {
+            (null, null) => "Standart ana sayfa gösteriliyor.",
+            (null, _) => "Standart ana sayfa gösteriliyor, kaydedilmiş taslak var.",
+            (_, null) => "Tasarlanmış ana sayfa yayında.",
+            _ => "Tasarlanmış ana sayfa yayında, yayınlanmamış taslak var.",
+        };
     }
 
-    /// <summary>Ekrandaki satırlardan düzen üretir.</summary>
-    public HomeLayout ToLayout() => new([.. Rows.Select(r => new HomeCardSetting(r.Id, r.IsVisible))]);
-
     [RelayCommand]
-    private void MoveUp(HomeCardRow? row) => Move(row, -1);
-
-    [RelayCommand]
-    private void MoveDown(HomeCardRow? row) => Move(row, 1);
-
-    private void Move(HomeCardRow? row, int delta)
+    private Task EditAsync() => GuardAsync(async () =>
     {
-        if (row is null) return;
-        var from = Rows.IndexOf(row);
-        var to = from + delta;
-        if (from < 0 || to < 0 || to >= Rows.Count) return;
-        Rows.Move(from, to);
         Show(null);
-    }
-
-    [RelayCommand]
-    private void ResetToDefault()
-    {
-        Fill(HomeLayout.Default);
-        Show("Varsayılan düzen yüklendi. Kaydet ile uygulanır.");
-    }
-
-    [RelayCommand]
-    private Task SaveAsync() => GuardAsync(async () =>
-    {
-        var layout = ToLayout();
-        await Task.Run(() => store.SaveAsync(layout));
-        Show("Kaydedildi. Ana sayfaya dönünce uygulanır.");
+        var designer = new DesignerViewModel(null, screens, configuration, dashboard, images, logger, new HomeDesignTarget(screenStore, layoutStore, consumption, time));
+        await designer.LoadAsync();
+        DesignerRequested?.Invoke(designer);
+        await ReloadAsync();
     });
 }
